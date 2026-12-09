@@ -270,6 +270,13 @@ class DefaultLookTest {
         var builder = DefaultLook.builder;
         try {
             DefaultLook.builder = data -> own[0];
+            var reskinned = item.clone(); SkinNames.remember(item, reskinned);
+            assertTrue(saved(reskinned).contains("Steel Longsword"), "re-skinning a legacy name saves the own name");
+            try (var refresher = mockStatic(GunStatRefresher.class)) {
+                enable("GunsAndGadgets"); refresher.when(() -> GunStatRefresher.isGun(any())).thenReturn(true);
+                var gun = item.clone(); SkinNames.remember(item, gun);
+                assertTrue(saved(gun).contains("Royal Longsword"), "gun names are G&G's: kept as they were");
+            }
             SkinNames.restore(item, copy, DefaultLook.Source.CRAFTED); assertEquals("Steel Longsword", copy.getItemMeta().getDisplayName(), "the material name AC wrote");
             own[0] = modelled(Material.IRON_SWORD, 8, null); copy = item.clone();
             SkinNames.restore(item, copy, DefaultLook.Source.GEAR); assertFalse(copy.getItemMeta().hasDisplayName());

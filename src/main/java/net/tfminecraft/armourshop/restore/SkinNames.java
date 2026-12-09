@@ -38,6 +38,12 @@ public final class SkinNames {
 		String saved = old.getPersistentDataContainer().get(key(), PersistentDataType.STRING);
 		if (saved == null) {
 			saved = old.hasDisplayName() ? GsonComponentSerializer.gson().serialize(old.displayName()) : "";
+			// Already wearing a skin's name from before names were kept: save its own name, not the skin's.
+			boolean gun = DefaultLook.enabled("GunsAndGadgets") && GunLooks.isGun(before);
+			ItemMeta own = !gun && wearsSkinName(before) ? ownName(before) : null;
+			if (own != null) {
+				saved = own.hasDisplayName() ? GsonComponentSerializer.gson().serialize(own.displayName()) : "";
+			}
 		}
 		meta.getPersistentDataContainer().set(key(), PersistentDataType.STRING, saved);
 		meta.getPersistentDataContainer().set(skinKey(), PersistentDataType.STRING,
@@ -63,16 +69,21 @@ public final class SkinNames {
 			meta.getPersistentDataContainer().remove(skinKey());
 		} else if (source != DefaultLook.Source.GUN && wearsSkinName(current)) {
 			// Renamed before names were kept: the item's own name is in its MMOItems data.
-			ItemStack own = DefaultLook.rebuild(current);
+			ItemMeta own = ownName(current);
 			if (own == null) {
 				return;
 			}
-			ItemMeta ownMeta = own.getItemMeta();
-			meta.displayName(ownMeta.hasDisplayName() ? ownMeta.displayName() : null);
+			meta.displayName(own.hasDisplayName() ? own.displayName() : null);
 		} else {
 			return;
 		}
 		restored.setItemMeta(meta);
+	}
+
+	/** The meta of the item rebuilt from its MMOItems data, which carries its own name, or null. */
+	private static ItemMeta ownName(ItemStack item) {
+		ItemStack own = DefaultLook.rebuild(item);
+		return own == null ? null : own.getItemMeta();
 	}
 
 	/** The name a renaming skin gives, as the shop writes it. */
