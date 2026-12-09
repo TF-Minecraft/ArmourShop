@@ -61,6 +61,7 @@ public class ConfigLoader implements LoaderInterface{
         if (loaded) {
             Cache.catalogSync = config.getBoolean("catalog-sync", true);
         }
+        Cache.defaultLookCategory = pathOr(config.getString("default-look-category"), "a_default");
 
         List<ScrollOption> scrolls = new ArrayList<>();
         List<Map<?, ?>> rawScrolls = config.getMapList("scrolls");

@@ -13,8 +13,10 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.proc>full</maven.compiler.proc>
         <argLine></argLine>
-        <gunsandgadgets.version>2.0.0</gunsandgadgets.version>
-        <tlibs.version>2.0.0</tlibs.version>
+        <advancedcrafting.version>2.10.0</advancedcrafting.version>
+        <gunsandgadgets.version>2.6.0</gunsandgadgets.version>
+        <magic.version>0.17.0</magic.version>
+        <tlibs.version>2.8.0</tlibs.version>
     </properties>
 
     <dependencies>
@@ -117,6 +119,31 @@
             <groupId>net.tfminecraft</groupId>
             <artifactId>gunsandgadgets</artifactId>
             <version>${gunsandgadgets.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- Optional: default looks of crafted pieces and Magic gear for the skin reset. -->
+        <dependency>
+            <groupId>net.tfminecraft</groupId>
+            <artifactId>advancedcrafting</artifactId>
+            <version>${advancedcrafting.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>net.tfminecraft</groupId>
+            <artifactId>magic</artifactId>
+            <version>${magic.version}</version>
             <scope>provided</scope>
             <exclusions>
                 <exclusion>

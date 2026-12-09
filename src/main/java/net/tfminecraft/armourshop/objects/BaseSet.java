@@ -77,6 +77,16 @@ public class BaseSet {
 		return boots;
 	}
 
+	/** Every entry, all piece types together. */
+	public List<ArmorPiece> getPieces() {
+		List<ArmorPiece> all = new ArrayList<>(helmets);
+		all.addAll(chestplates);
+		all.addAll(leggings);
+		all.addAll(boots);
+		all.addAll(items);
+		return all;
+	}
+
 	public List<String> getMetals() {
 		return metals;
 	}
