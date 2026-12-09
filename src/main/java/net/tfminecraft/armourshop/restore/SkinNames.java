@@ -36,7 +36,11 @@ public final class SkinNames {
 			return;
 		}
 		String saved = old.getPersistentDataContainer().get(key(), PersistentDataType.STRING);
-		if (saved == null) {
+		String lastSkin = old.getPersistentDataContainer().get(skinKey(), PersistentDataType.STRING);
+		if (saved != null && lastSkin != null && !lastSkin.equals(old.hasDisplayName() ? old.getDisplayName() : "")) {
+			// Renamed since the last renaming skin (anvil): that name is now the one to give back.
+			saved = old.hasDisplayName() ? GsonComponentSerializer.gson().serialize(old.displayName()) : "";
+		} else if (saved == null) {
 			saved = old.hasDisplayName() ? GsonComponentSerializer.gson().serialize(old.displayName()) : "";
 			// Already wearing a skin's name from before names were kept: save its own name, not the skin's.
 			boolean gun = DefaultLook.enabled("GunsAndGadgets") && GunLooks.isGun(before);

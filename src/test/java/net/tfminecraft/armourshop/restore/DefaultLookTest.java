@@ -255,6 +255,13 @@ class DefaultLookTest {
         var older = skinnedName.clone(); var olderMeta = older.getItemMeta(); olderMeta.getPersistentDataContainer().remove(SkinNames.skinKey()); olderMeta.setDisplayName("Other"); older.setItemMeta(olderMeta);
         SkinNames.restore(older, older, DefaultLook.Source.TEMPLATE);
         assertEquals(Component.text("Iron Longsword"), older.getItemMeta().displayName(), "saved before skin names were kept");
+        var renamedThenSkinned = skinnedName.clone(); var bob = renamedThenSkinned.getItemMeta(); bob.setDisplayName("Bob"); renamedThenSkinned.setItemMeta(bob);
+        var second2 = modelled(Material.IRON_SWORD, null, "Gilded Longsword"); SkinNames.remember(renamedThenSkinned, second2);
+        SkinNames.restore(second2, second2, DefaultLook.Source.TEMPLATE);
+        assertEquals("Bob", second2.getItemMeta().getDisplayName(), "an anvil name between two renaming skins comes back");
+        var unnamedSince = skinnedName.clone(); var blank = unnamedSince.getItemMeta(); blank.displayName(null); unnamedSince.setItemMeta(blank);
+        var third2 = modelled(Material.IRON_SWORD, null, "Gilded Longsword"); SkinNames.remember(unnamedSince, third2);
+        assertEquals("", saved(third2), "name cleared since the skin: no name to give back");
     }
 
     @Test void itemsRenamedBeforeNamesWereKeptGetTheirOwnName() {
