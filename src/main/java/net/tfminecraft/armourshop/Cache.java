@@ -43,6 +43,9 @@ public class Cache {
 	/** False on servers that must not overwrite the website catalog (one shared catalog, Main's). */
 	public static boolean catalogSync = true;
 
+	/** The category listing each armour base set's own look; the reset menu uses it and the shop hides it. */
+	public static String defaultLookCategory = "a_default";
+
 	/** Scroll ids+labels from config.yml (staff skins catalog). */
 	public static List<ScrollOption> scrolls = new ArrayList<>();
 

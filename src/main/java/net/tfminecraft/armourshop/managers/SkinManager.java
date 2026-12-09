@@ -23,12 +23,15 @@ import net.tfminecraft.tlibs.objects.api.subapi.ArmorMerger;
 import net.tfminecraft.armourshop.ArmourShop;
 import net.tfminecraft.armourshop.enums.ArmorType;
 import net.tfminecraft.armourshop.holder.ASInventoryHolder;
+import net.tfminecraft.armourshop.holder.ResetHolder;
+import net.tfminecraft.armourshop.restore.SkinNames;
 import net.tfminecraft.armourshop.loaders.CategoryLoader;
 import net.tfminecraft.armourshop.objects.SkinCategory;
 import net.tfminecraft.armourshop.objects.SkinSet;
 
 public class SkinManager implements Listener{
 	InventoryManager inv = new InventoryManager();
+	ResetMenu resetMenu = new ResetMenu();
 	private boolean isCategoryInventory(String name) {
 		for(SkinCategory c : CategoryLoader.get()) {
 			if(c.getName().equalsIgnoreCase(name)) return true;
@@ -46,6 +49,10 @@ public class SkinManager implements Listener{
 		if(e.getCurrentItem() == null) return;
 		Player p = (Player) e.getWhoClicked();
 		ASInventoryHolder holder = (ASInventoryHolder) e.getView().getTopInventory().getHolder();
+		if(holder instanceof ResetHolder reset) {
+			resetMenu.click(p, reset, e.getSlot());
+			return;
+		}
 		if(e.getView().getTitle().equalsIgnoreCase("\u00A77Armourshop Categories")) {
 			e.setCancelled(true);
 			if(e.getSlot() == 53) {
@@ -61,7 +68,11 @@ public class SkinManager implements Listener{
 			p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
 		} else if(e.getView().getTitle().equalsIgnoreCase("\u00A77Armourshop Type")) {
 			e.setCancelled(true);
-			ItemStack item = e.getCurrentItem();
+			if(e.getSlot() == InventoryManager.RESET_SLOT) {
+				resetMenu.open(p);
+				p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
+				return;
+			}
 			boolean isItem = false;
 			if(e.getSlot() == 1) isItem = true;
 			inv.categoryView(p, isItem);
@@ -150,6 +161,7 @@ public class SkinManager implements Listener{
 					return;
 				}
 				if(merged == null || merged.getType().isAir()) return;
+				if(set.addName()) SkinNames.remember(item, merged);
 				p.getInventory().setItem(y, merged);
 				if(set.hasScroll()) scroll.setAmount(scroll.getAmount()-1);
 				p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);

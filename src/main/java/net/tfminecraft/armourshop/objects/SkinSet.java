@@ -145,6 +145,18 @@ public class SkinSet {
 		return item.isPresent();
 	}
 
+	/** The skin path for one piece, or null when this set has none for it. */
+	public String getPiece(ArmorType type) {
+		Optional<String> piece = switch (type) {
+			case HELMET -> helmet;
+			case CHESTPLATE -> chestplate;
+			case LEGGINGS -> leggings;
+			case BOOTS -> boots;
+			case ITEM -> item;
+		};
+		return piece.orElse(null);
+	}
+
 	public boolean addName() {
 		return addName;
 	}

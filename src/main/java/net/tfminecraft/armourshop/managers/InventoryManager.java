@@ -36,7 +36,16 @@ public class InventoryManager {
 		Inventory i = ArmourShop.plugin.getServer().createInventory(new ASInventoryHolder(false), 9, "\u00A77Armourshop Type");
 		i.setItem(0, createArmourItem());
 		i.setItem(1, createItemItem());
+		i.setItem(RESET_SLOT, createResetItem());
 		player.openInventory(i);
+	}
+
+	/** The type menu slot of "Reset to Default". */
+	public static final int RESET_SLOT = 8;
+
+	/** The default-look category feeds the reset menu instead of being shopped from. */
+	static boolean isDefaultLooks(SkinCategory cat) {
+		return cat.getId().equalsIgnoreCase(Cache.defaultLookCategory);
 	}
 	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
 	@SuppressWarnings("deprecation")
@@ -46,13 +55,13 @@ public class InventoryManager {
 		for(int y = 0; y<CategoryLoader.get().size();y++) {
 			if(c > 53) break;
 			SkinCategory cat = CategoryLoader.get().get(y);
-			if(!(cat.isItem() == item)) continue;
+			if(!(cat.isItem() == item) || isDefaultLooks(cat)) continue;
 			if(cat.hasPermission()) {
 				while(cat.hasPermission() && !player.hasPermission(cat.getPermission())) {
 					y++;
 					if(y >= CategoryLoader.get().size()) break;
 					SkinCategory next = CategoryLoader.get().get(y);
-					if(!(next.isItem() == item)) continue;
+					if(!(next.isItem() == item) || isDefaultLooks(next)) continue;
 					cat = next;
 				}
 			}
@@ -194,6 +203,23 @@ public class InventoryManager {
 		return i;
 	}
 	
+	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
+	@SuppressWarnings("deprecation")
+	public ItemStack createResetItem(){
+		ItemStack i = new ItemStack(Material.GRINDSTONE, 1);
+		ItemMeta m = i.getItemMeta();
+		m.setDisplayName(StringFormatter.formatHex("#52de81\u00A7lReset to Default"));
+		List<String> lore = new ArrayList<>();
+		lore.add("\u00A77Take a skin off armour or an item");
+		lore.add("\u00A77and give it its own look back.");
+		lore.add("\u00A77Free; the skin's scroll is not returned.");
+		lore.add("");
+		lore.add(StringFormatter.formatHex("#21de21Click to View"));
+		m.setLore(lore);
+		i.setItemMeta(m);
+		return i;
+	}
+
 	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
 	@SuppressWarnings("deprecation")
 	public ItemStack createCategoryItem(SkinCategory c) {

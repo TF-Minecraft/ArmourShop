@@ -23,6 +23,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import net.tfminecraft.tlibs.TLibs;
 import net.tfminecraft.tlibs.objects.api.subapi.ArmorMerger;
+import net.tfminecraft.armourshop.restore.SkinNames;
 import net.tfminecraft.armourshop.ArmourShop;
 import net.tfminecraft.armourshop.api.ProvinceSystemClient;
 import net.tfminecraft.armourshop.loaders.CategoryLoader;
@@ -232,6 +233,9 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			return true;
 		}
 		merged.setAmount(Math.max(1, held.getAmount()));
+		if (set.addName()) {
+			SkinNames.remember(held, merged);
+		}
 		if (previousBook != null) {
 			restoreBook(merged, previousBook, set.addName());
 		}

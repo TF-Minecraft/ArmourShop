@@ -27,6 +27,10 @@ pack-apply:
 # website (Tutorial), or each restart replaces Main's ranks and skin sets with theirs.
 catalog-sync: true
 
+# Category whose sets list each armour base set's own look (free, no scroll). The shop hides it;
+# the "Reset to Default" menu uses it for pieces AdvancedCrafting has no craft record for.
+default-look-category: a_default
+
 # Scrolls offered to staff skins UI (synced to ProvinceSystem catalog)
 scrolls:
   - id: m.loot.common_item_skin_scroll
