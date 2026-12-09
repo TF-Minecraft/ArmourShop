@@ -159,7 +159,9 @@ class DefaultLookTest {
             gear.when(() -> GearProvenance.isGear(item)).thenReturn(true);
             gear.when(() -> GearProvenance.archetypeOf(item)).thenReturn(GearType.STAFF);
             gear.when(() -> GearProvenance.resolveParts(item)).thenReturn(parts);
-            assertNull(DefaultLook.of(item), "parts without a model never fall back to the template");
+            var fallback = DefaultLook.of(item);
+            assertEquals(DefaultLook.Source.GEAR, fallback.source(), "parts without a model: the template's look");
+            assertEquals(8, fallback.item().getItemMeta().getCustomModelData());
             models.when(() -> GearModelResolver.path(GearType.STAFF, parts)).thenReturn("vanilla.blaze_rod.5");
             var restored = DefaultLook.of(item);
             assertEquals(DefaultLook.Source.GEAR, restored.source()); assertEquals(Material.BLAZE_ROD, restored.item().getType());
@@ -194,8 +196,9 @@ class DefaultLookTest {
             assertEquals(DefaultLook.Source.GUN, restored.source());
             assertEquals("matchlock_rifle", restored.item().getItemMeta().getPersistentDataContainer().get(new NamespacedKey("gunsandgadgets", "skin_id"), PersistentDataType.STRING));
             verify(guns).applyModel(any(), eq(skin), eq(SkinState.CARRY));
-            when(guns.loadedBullets(any())).thenReturn(2); DefaultLook.of(item);
-            verify(guns).applyModel(any(), eq(skin), eq(SkinState.AIM));
+            when(guns.showLoaded(any(), eq(skin))).thenAnswer(call -> call.getArgument(0));
+            when(guns.loadedBullets(any())).thenReturn(2); assertNotNull(DefaultLook.of(item));
+            verify(guns).showLoaded(any(), eq(skin)); verify(guns, never()).applyModel(any(), any(), eq(SkinState.AIM));
         }
     }
 
@@ -207,6 +210,16 @@ class DefaultLookTest {
             assertNull(DefaultLook.of(item));
             verify(logger, times(2)).warning(contains("no default look"));
         }
+    }
+
+    @Test void bareKeepsTheItemsAdderAutoUpdateFlag() {
+        var crafted = tag(tag(tag(new ItemStack(Material.IRON_HELMET), "itemsadder/namespace", "tfmc"), "itemsadder/id", "fancy"), "itemsadder/override_auto_update", "1");
+        var bare = LookPaths.bare(crafted);
+        assertEquals("", read(bare, "itemsadder/namespace")); assertEquals("", read(bare, "itemsadder/id"));
+        assertEquals("1", read(bare, "itemsadder/override_auto_update"), "AdvancedCrafting's flag stays");
+        var skinOnly = tag(tag(new ItemStack(Material.IRON_HELMET), "itemsadder/namespace", "tfmc"), "itemsadder/id", "fancy");
+        assertTrue(LookPaths.bare(skinOnly).getItemMeta().getPersistentDataContainer().getKeys().isEmpty(), "an emptied compound goes");
+        assertDoesNotThrow(() -> LookPaths.bare(new ItemStack(Material.IRON_HELMET)));
     }
 
     @Test void lookPathsOnlyAcceptResolvableVanillaAndItemsAdderLooks() {
@@ -224,36 +237,59 @@ class DefaultLookTest {
         var named = modelled(Material.IRON_SWORD, null, null); var meta = named.getItemMeta(); meta.displayName(Component.text("Iron Longsword")); named.setItemMeta(meta);
         var second = new ItemStack(Material.IRON_SWORD); SkinNames.remember(named, second);
         assertEquals(Component.text("Iron Longsword"), GsonComponentSerializer.gson().deserialize(saved(second)));
-        var third = new ItemStack(Material.IRON_SWORD); SkinNames.remember(second, third); assertEquals(saved(second), saved(third), "a second skin keeps the first name");
+        var third = modelled(Material.IRON_SWORD, null, "Royal Longsword"); SkinNames.remember(second, third); assertEquals(saved(second), saved(third), "a second skin keeps the first name");
         assertDoesNotThrow(() -> SkinNames.remember(new ItemStack(Material.AIR), third));
 
         var restored = third.clone(); var renamed = restored.getItemMeta(); renamed.setDisplayName("Royal Longsword"); restored.setItemMeta(renamed);
         SkinNames.restore(third, restored, DefaultLook.Source.TEMPLATE);
         assertEquals(Component.text("Iron Longsword"), restored.getItemMeta().displayName()); assertNull(saved(restored));
-        var cleared = first.clone(); var withName = cleared.getItemMeta(); withName.setDisplayName("Royal"); cleared.setItemMeta(withName);
+        var cleared = first.clone();
         SkinNames.restore(first, cleared, DefaultLook.Source.GUN); assertFalse(cleared.getItemMeta().hasDisplayName());
+
+        var skinnedName = modelled(Material.IRON_SWORD, null, "Royal Longsword"); SkinNames.remember(named, skinnedName);
+        assertEquals("Royal Longsword", skinnedName.getItemMeta().getPersistentDataContainer().get(SkinNames.skinKey(), PersistentDataType.STRING));
+        var anvil = skinnedName.clone(); var anvilMeta = anvil.getItemMeta(); anvilMeta.setDisplayName("Grandpa's Blade"); anvil.setItemMeta(anvilMeta);
+        SkinNames.restore(anvil, anvil, DefaultLook.Source.TEMPLATE);
+        assertEquals("Grandpa's Blade", anvil.getItemMeta().getDisplayName(), "renamed after the skin: the player's name stays");
+        assertNull(saved(anvil)); assertFalse(anvil.getItemMeta().getPersistentDataContainer().has(SkinNames.skinKey()));
+        var older = skinnedName.clone(); var olderMeta = older.getItemMeta(); olderMeta.getPersistentDataContainer().remove(SkinNames.skinKey()); olderMeta.setDisplayName("Other"); older.setItemMeta(olderMeta);
+        SkinNames.restore(older, older, DefaultLook.Source.TEMPLATE);
+        assertEquals(Component.text("Iron Longsword"), older.getItemMeta().displayName(), "saved before skin names were kept");
     }
 
-    @Test void itemsRenamedBeforeNamesWereKeptGetTheirTemplateName() {
-        enable("MMOItems");
+    @Test void itemsRenamedBeforeNamesWereKeptGetTheirOwnName() {
         var set = mock(SkinSet.class); var quiet = mock(SkinSet.class); var category = mock(SkinCategory.class);
         when(set.addName()).thenReturn(true); when(set.getPiece(ArmorType.ITEM)).thenReturn("localmodel(iron_sword.41)");
-        when(set.getFormattedPieceName(ArmorType.ITEM)).thenReturn("Royal Longsword");
+        when(set.getName()).thenReturn("Royal"); when(set.getFormattedPieceName(ArmorType.ITEM)).thenReturn("Royal Longsword");
         when(category.getSets()).thenReturn(Arrays.asList(null, quiet, set)); loaded.add(category);
         var item = modelled(Material.IRON_SWORD, 41, "Royal Longsword"); mmo(item, "LONGSWORDS", "IRON_LONGSWORD");
         var copy = item.clone(); SkinNames.restore(item, copy, DefaultLook.Source.TEMPLATE);
-        assertEquals("Royal Longsword", copy.getItemMeta().getDisplayName(), "template missing: keep");
-        template(modelled(Material.IRON_SWORD, 8, "Iron Longsword"));
-        SkinNames.restore(item, copy, DefaultLook.Source.TEMPLATE); assertEquals("Iron Longsword", copy.getItemMeta().getDisplayName());
-        template(modelled(Material.IRON_SWORD, 8, null)); copy = item.clone();
-        SkinNames.restore(item, copy, DefaultLook.Source.CRAFTED); assertFalse(copy.getItemMeta().hasDisplayName());
-        copy = item.clone(); SkinNames.restore(item, copy, DefaultLook.Source.GEAR); assertEquals("Royal Longsword", copy.getItemMeta().getDisplayName(), "weapon names stay");
+        assertEquals("Royal Longsword", copy.getItemMeta().getDisplayName(), "MMOItems off: keep");
+        enable("MMOItems");
+        ItemStack[] own = { modelled(Material.IRON_SWORD, 8, "Steel Longsword") };
+        var builder = DefaultLook.builder;
+        try {
+            DefaultLook.builder = data -> own[0];
+            SkinNames.restore(item, copy, DefaultLook.Source.CRAFTED); assertEquals("Steel Longsword", copy.getItemMeta().getDisplayName(), "the material name AC wrote");
+            own[0] = modelled(Material.IRON_SWORD, 8, null); copy = item.clone();
+            SkinNames.restore(item, copy, DefaultLook.Source.GEAR); assertFalse(copy.getItemMeta().hasDisplayName());
+            copy = item.clone(); SkinNames.restore(item, copy, DefaultLook.Source.GUN); assertEquals("Royal Longsword", copy.getItemMeta().getDisplayName(), "gun names stay");
+            var command = modelled(Material.IRON_SWORD, 41, "Royal"); mmo(command, "LONGSWORDS", "IRON_LONGSWORD"); copy = command.clone();
+            SkinNames.restore(command, copy, DefaultLook.Source.TEMPLATE); assertFalse(copy.getItemMeta().hasDisplayName(), "/armourshop model apply names by the set");
+            var plain = modelled(Material.IRON_SWORD, 41, "Royal"); copy = plain.clone();
+            SkinNames.restore(plain, copy, DefaultLook.Source.TEMPLATE); assertEquals("Royal", copy.getItemMeta().getDisplayName(), "not an MMOItem: keep");
+            DefaultLook.builder = data -> { throw new IllegalStateException("broken"); };
+            copy = item.clone(); SkinNames.restore(item, copy, DefaultLook.Source.TEMPLATE);
+            assertEquals("Royal Longsword", copy.getItemMeta().getDisplayName()); verify(logger).warning(contains("could not rebuild"));
+        } finally {
+            DefaultLook.builder = builder;
+        }
         var other = modelled(Material.IRON_SWORD, 41, "Royal Helmet"); copy = other.clone();
         SkinNames.restore(other, copy, DefaultLook.Source.TEMPLATE); assertEquals("Royal Helmet", copy.getItemMeta().getDisplayName());
         assertFalse(SkinNames.wearsSkinName(new ItemStack(Material.IRON_SWORD)));
     }
 
-    @Test void differencesCoverTypeModelStringsDyeNameGunSkinAndTags() {
+    @Test void differencesCoverTypeModelNameGunSkinAndTagsButNotDye() {
         var base = modelled(Material.IRON_SWORD, 8, "Sword");
         assertFalse(SkinReset.differs(base, base.clone()));
         assertTrue(SkinReset.differs(base, modelled(Material.GOLDEN_SWORD, 8, "Sword")));
@@ -262,8 +298,9 @@ class DefaultLookTest {
         var gun = base.clone(); var gunMeta = gun.getItemMeta(); gunMeta.getPersistentDataContainer().set(new NamespacedKey("gunsandgadgets", "skin_id"), PersistentDataType.STRING, "x"); gun.setItemMeta(gunMeta);
         assertTrue(SkinReset.differs(base, gun));
         assertTrue(SkinReset.differs(base, tag(base.clone(), "ia", "tfmc.x")));
+        assertTrue(SkinReset.differs(base, tag(base.clone(), "amodel", "tfmc:x")));
         var red = new ItemStack(Material.LEATHER_HELMET); var dye = (LeatherArmorMeta) red.getItemMeta(); dye.setColor(Color.RED); red.setItemMeta(dye);
-        assertTrue(SkinReset.differs(red, new ItemStack(Material.LEATHER_HELMET)));
+        assertFalse(SkinReset.differs(red, new ItemStack(Material.LEATHER_HELMET)), "dye alone is no skin");
     }
 
     @Test void setsGiveEachPiecesPath() {

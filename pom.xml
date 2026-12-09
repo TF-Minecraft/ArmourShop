@@ -20,11 +20,21 @@
     </properties>
 
     <dependencies>
+        <!-- NBT-API's NBT class references authlib; mocking it in tests needs the type. -->
+        <dependency>
+            <groupId>com.mojang</groupId>
+            <artifactId>authlib</artifactId>
+            <version>7.0.61</version>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion>
+            </exclusions>
+        </dependency>
         <dependency>
             <groupId>local</groupId>
             <artifactId>item-nbt-api-plugin</artifactId>
             <version>2.16.1-tfmc-c571502e7686</version>
-            <scope>test</scope>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>beer.devs</groupId>
@@ -161,6 +171,10 @@
     </dependencies>
 
     <repositories>
+        <repository>
+            <id>minecraft-libraries</id>
+            <url>https://libraries.minecraft.net/</url>
+        </repository>
         <repository>
             <id>papermc</id>
             <url>https://repo.papermc.io/repository/maven-public/</url>

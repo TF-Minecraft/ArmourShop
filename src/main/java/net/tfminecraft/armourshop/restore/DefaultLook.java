@@ -1,5 +1,7 @@
 package net.tfminecraft.armourshop.restore;
 
+import java.util.function.Function;
+
 import org.bukkit.Color;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -7,6 +9,7 @@ import org.bukkit.inventory.meta.LeatherArmorMeta;
 
 import dev.lone.itemsadder.api.CustomStack;
 import io.lumine.mythic.lib.api.item.NBTItem;
+import net.Indyuce.mmoitems.api.item.mmoitem.LiveMMOItem;
 import net.tfminecraft.armourshop.ArmourShop;
 import net.tfminecraft.armourshop.Cache;
 import net.tfminecraft.armourshop.enums.ArmorType;
@@ -29,6 +32,9 @@ public final class DefaultLook {
 	/** A copy of the item wearing its default look. */
 	public record Restored(ItemStack item, Source source) {
 	}
+
+	/** Builds an MMOItem from its data. MMOItems' builder only loads on a running server, so tests swap it. */
+	static Function<NBTItem, ItemStack> builder = nbt -> new LiveMMOItem(nbt).newBuilder().build();
 
 	private DefaultLook() {
 	}
@@ -53,7 +59,9 @@ public final class DefaultLook {
 			return found(GunLooks.restore(item, LookPaths.bare(item)), Source.GUN);
 		}
 		if (enabled("Magic") && GearLooks.isGear(item)) {
-			return found(GearLooks.restore(item, LookPaths.bare(item)), Source.GEAR);
+			// Parts that pick no model leave the weapon in its archetype template's look.
+			ItemStack gear = GearLooks.restore(item, LookPaths.bare(item));
+			return found(gear != null ? gear : fromTemplate(item), Source.GEAR);
 		}
 		ItemStack look = enabled("AdvancedCrafting") ? CraftedLooks.restore(item, LookPaths.bare(item)) : null;
 		if (look != null) {
@@ -111,6 +119,23 @@ public final class DefaultLook {
 		ItemStack bare = LookPaths.bare(item);
 		ItemSkinPreserver.applyAppearance(bare, template.getType(), model, colour);
 		return bare;
+	}
+
+	/**
+	 * The item rebuilt from its own MMOItems data, or null. Its name is the item's own: AdvancedCrafting and
+	 * Magic write the material name into that data, while skins only change the display name.
+	 */
+	static ItemStack rebuild(ItemStack item) {
+		if (!enabled("MMOItems")) {
+			return null;
+		}
+		try {
+			NBTItem nbt = NBTItem.get(item);
+			return nbt.hasType() ? builder.apply(nbt) : null;
+		} catch (RuntimeException | LinkageError broken) {
+			ArmourShop.plugin.getLogger().warning("[reset] could not rebuild " + item.getType() + ": " + broken);
+			return null;
+		}
 	}
 
 	/** A fresh build of the item's MMOItems template, or null when it is not an MMOItem. */

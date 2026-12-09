@@ -44,9 +44,8 @@ final class GunLooks {
 		meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "skin_id"), PersistentDataType.STRING, skin.getId());
 		bare.setItemMeta(meta);
 		GunManager guns = plugin.getGunManager();
-		// The same pose a gun skin picks: aimed while loaded.
-		SkinState state = guns.loadedBullets(bare) > 0 ? SkinState.AIM : SkinState.CARRY;
-		return guns.applyModel(bare, skin, state);
+		// A loaded gun shows its aimed model, and a crossbow gets its charged shot back, as after a reload.
+		return guns.loadedBullets(bare) > 0 ? guns.showLoaded(bare, skin) : guns.applyModel(bare, skin, SkinState.CARRY);
 	}
 
 	private static GunType type(ItemStack item) {

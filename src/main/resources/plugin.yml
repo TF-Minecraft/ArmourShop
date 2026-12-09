@@ -5,7 +5,7 @@ version: ${project.version}
 author: Drefvelin
 
 depend: [TLibs, ItemsAdder, TFMCWeb]
-softdepend: [MMOItems, MythicLib, LuckPerms, AdvancedCrafting, Magic, GunsAndGadgets]
+softdepend: [MMOItems, MythicLib, LuckPerms, AdvancedCrafting, Magic, GunsAndGadgets, NBTAPI]
 
 commands:
   armourshop:
