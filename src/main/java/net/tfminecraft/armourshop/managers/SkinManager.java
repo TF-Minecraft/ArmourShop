@@ -161,6 +161,8 @@ public class SkinManager implements Listener{
 					return;
 				}
 				if(merged == null || merged.getType().isAir()) return;
+				// A signed book can still carry the Book and Quill's id; an unsigned look would wipe its writing.
+				if(item.getType() == Material.WRITTEN_BOOK && merged.getType() != Material.WRITTEN_BOOK) continue;
 				if(set.addName()) SkinNames.remember(item, merged);
 				p.getInventory().setItem(y, merged);
 				if(set.hasScroll()) scroll.setAmount(scroll.getAmount()-1);
