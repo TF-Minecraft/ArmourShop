@@ -11,6 +11,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -161,8 +162,8 @@ public class SkinManager implements Listener{
 					return;
 				}
 				if(merged == null || merged.getType().isAir()) return;
-				// A signed book can still carry the Book and Quill's id; an unsigned look would wipe its writing.
-				if(item.getType() == Material.WRITTEN_BOOK && merged.getType() != Material.WRITTEN_BOOK) continue;
+				// Changing a book's item type wipes its writing. Signed books can match too: /book keeps the unsigned id.
+				if(item.getItemMeta() instanceof BookMeta && merged.getType() != item.getType()) continue;
 				if(set.addName()) SkinNames.remember(item, merged);
 				p.getInventory().setItem(y, merged);
 				if(set.hasScroll()) scroll.setAmount(scroll.getAmount()-1);
