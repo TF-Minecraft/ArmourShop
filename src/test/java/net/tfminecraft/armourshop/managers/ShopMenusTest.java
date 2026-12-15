@@ -267,6 +267,19 @@ class ShopMenusTest {
         }
     }
 
+    @Test void booksNeverTakeSkinsThatChangeTheirItemType() {
+        var cat = category("Items", true, null); skin(cat, "skin", null, null, false, "item"); menus.skinView(player, cat, 0, true);
+        when(base.contains(nullable(ItemStack.class), eq(ArmorType.ITEM))).thenAnswer(i -> i.getArgument(0) != null && ((ItemStack) i.getArgument(0)).getType().name().endsWith("_BOOK"));
+        when(merger.merge(any(), any(), anyString())).thenReturn(new ItemStack(Material.WRITABLE_BOOK, 1));
+        player.getInventory().setItem(1, new ItemStack(Material.WRITTEN_BOOK)); listener.invenClick(click(9));
+        assertEquals(Material.WRITTEN_BOOK, player.getInventory().getItem(1).getType()); assertTrue(player.nextMessage().contains("carry nothing"));
+        player.getInventory().setItem(1, new ItemStack(Material.WRITABLE_BOOK)); when(merger.merge(any(), any(), anyString())).thenReturn(new ItemStack(Material.PAPER));
+        listener.invenClick(click(9)); assertEquals(Material.WRITABLE_BOOK, player.getInventory().getItem(1).getType()); assertTrue(player.nextMessage().contains("carry nothing"));
+        player.getInventory().setItem(1, new ItemStack(Material.WRITTEN_BOOK));
+        when(merger.merge(any(), any(), anyString())).thenReturn(new ItemStack(Material.WRITTEN_BOOK, 2));
+        listener.invenClick(click(9)); assertEquals(2, player.getInventory().getItem(1).getAmount());
+    }
+
     @Test void malformedConfiguredModelPathsFailWithoutThrowing() {
         var cat = category("Items", true, null); var skin = skin(cat, "skin", null, null, false, "item");
         assertAll(

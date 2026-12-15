@@ -31,7 +31,7 @@ public final class BookCommandSkinListener implements Listener {
 
     public BookCommandSkinListener() {
         this(Bukkit::getPluginCommand, BookEditSkinPreserver::isCustomBook,
-            BookCommandSkinListener::restoreConversion);
+            (original, converted) -> UnsignedBooks.adopt(restoreConversion(original, converted)));
     }
 
     BookCommandSkinListener(Function<String, PluginCommand> commands,
@@ -51,7 +51,10 @@ public final class BookCommandSkinListener implements Listener {
         if (command == null || !command.getName().equalsIgnoreCase("book")
                 || !command.getPlugin().getName().equalsIgnoreCase("Essentials")) return;
         ItemStack held = event.getPlayer().getInventory().getItemInMainHand();
-        if (!isBook(held) || !customBooks.test(held)) return;
+        if (!isBook(held)) return;
+        boolean custom = customBooks.test(held);
+        // Plain signed books too: unsigned, they must become a Book and Quill that keeps its writing.
+        if (!custom && held.getType() != Material.WRITTEN_BOOK) return;
 
         ItemStack original = held.clone();
         event.setCancelled(true);
@@ -71,7 +74,7 @@ public final class BookCommandSkinListener implements Listener {
             event.getPlayer().getInventory().setItemInMainHand(restore.apply(original, converted));
             return;
         }
-        if (words.length < 2 || !words[1].equalsIgnoreCase("title")) return;
+        if (!custom || words.length < 2 || !words[1].equalsIgnoreCase("title")) return;
         ItemStack named = nameAfterTitle(original, converted);
         if (named != null) event.getPlayer().getInventory().setItemInMainHand(named);
     }

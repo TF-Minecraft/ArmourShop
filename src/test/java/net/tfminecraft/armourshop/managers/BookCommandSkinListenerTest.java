@@ -113,7 +113,19 @@ class BookCommandSkinListenerTest {
         verify(after, never()).displayName(any()); verify(inventory, never()).setItemInMainHand(any());
     }
 
+    @Test void plainSignedBooksAreRepairedWhenUnsignedButNotRenamed() {
+        new BookCommandSkinListener(label -> command, item -> false, (a, b) -> restored)
+            .onBookCommand(new PlayerCommandPreprocessEvent(player, "/book unsign"));
+        verify(inventory).setItemInMainHand(restored);
+        clearInvocations(inventory);
+        when(inventory.getItemInMainHand()).thenReturn(held, converted); when(converted.getType()).thenReturn(Material.WRITTEN_BOOK);
+        new BookCommandSkinListener(label -> command, item -> false, (a, b) -> restored)
+            .onBookCommand(new PlayerCommandPreprocessEvent(player, "/book title New"));
+        verify(inventory, never()).setItemInMainHand(any());
+    }
+
     @Test void vanillaBooksAndOtherPluginsAreNotIntercepted() {
+        when(held.getType()).thenReturn(Material.WRITABLE_BOOK);
         var event = new PlayerCommandPreprocessEvent(player, "/book");
         new BookCommandSkinListener(label -> command, item -> false, (a, b) -> restored)
             .onBookCommand(event);
@@ -225,11 +237,12 @@ class BookCommandSkinListenerTest {
     }
 
     @Test void defaultListenerRunsRealCustomBookDetectionAndRestoration() {
-        var fixture = conversion(Material.WRITABLE_BOOK); when(held.getItemMeta()).thenReturn(fixture.previous); when(fixture.previous.hasCustomModelData()).thenReturn(true);
-        try (var bukkit = mockStatic(Bukkit.class); var stacks = mockStatic(CustomStack.class)) {
+        var adopted = mock(ItemStack.class); var fixture = conversion(Material.WRITABLE_BOOK); when(held.getItemMeta()).thenReturn(fixture.previous); when(fixture.previous.hasCustomModelData()).thenReturn(true);
+        try (var bukkit = mockStatic(Bukkit.class); var stacks = mockStatic(CustomStack.class); var books = mockStatic(UnsignedBooks.class)) {
+            books.when(() -> UnsignedBooks.adopt(restored)).thenReturn(adopted);
             bukkit.when(() -> Bukkit.getPluginCommand("book")).thenReturn(command);
             var event = new PlayerCommandPreprocessEvent(player, "/book unsign"); new BookCommandSkinListener().onBookCommand(event);
-            assertTrue(event.isCancelled()); verify(inventory).setItemInMainHand(restored); verify(fixture.outputPages).setPages(fixture.pages);
+            assertTrue(event.isCancelled()); verify(inventory).setItemInMainHand(adopted); verify(fixture.outputPages).setPages(fixture.pages);
         }
     }
 
