@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 class TextsTest {
     static final Set<String> SETTINGS = Set.of("text", "subtitle", "type", "theme", "prefix", "channel", "sound");
     static final Set<String> STAFF = Set.of("reload", "model", "token", "delete", "pack", "catalog");
-    static final Set<String> PARTS = Set.of("command.unknown-error", "model.no-pieces", "token.delete-button", "token.delete-hover", "token.copy-hover");
+    static final Set<String> PARTS = Set.of("command.unknown-error", "model.no-pieces", "model.helmet", "model.chestplate", "model.leggings", "model.boots", "token.delete-button", "token.delete-hover", "token.copy-hover");
     static final Set<String> ALWAYS = Set.of("book.failed", "reload.problems", "delete.website-failed");
 
     @TempDir Path dir;

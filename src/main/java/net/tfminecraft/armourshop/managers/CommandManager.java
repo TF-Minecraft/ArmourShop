@@ -21,6 +21,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import net.tfminecraft.tlibs.TLibs;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.tfminecraft.tlibs.feedback.Arg;
 import net.tfminecraft.tlibs.feedback.SharedText;
 import net.tfminecraft.tlibs.objects.api.subapi.ArmorMerger;
@@ -256,23 +258,23 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 	}
 
 	private static Arg pieceList(SkinSet set) {
-		List<String> pieces = new ArrayList<>();
+		List<Component> pieces = new ArrayList<>();
 		if (set.hasHelmet()) {
-			pieces.add("helmet");
+			pieces.add(Texts.component("model.helmet"));
 		}
 		if (set.hasChestplate()) {
-			pieces.add("chestplate");
+			pieces.add(Texts.component("model.chestplate"));
 		}
 		if (set.hasLeggings()) {
-			pieces.add("leggings");
+			pieces.add(Texts.component("model.leggings"));
 		}
 		if (set.hasBoots()) {
-			pieces.add("boots");
+			pieces.add(Texts.component("model.boots"));
 		}
 		if (pieces.isEmpty()) {
 			return Arg.component("pieces", Texts.component("model.no-pieces"));
 		}
-		return Arg.text("pieces", String.join(", ", pieces));
+		return Arg.component("pieces", Component.join(JoinConfiguration.commas(true), pieces));
 	}
 
 	/** setType inside the merger clears book meta. Put the writing back. */

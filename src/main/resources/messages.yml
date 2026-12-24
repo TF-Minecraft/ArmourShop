@@ -99,6 +99,11 @@ model:
   no-model:
     type: staff
     text: "<error>That skin has no model for this item. Pieces: <val>{pieces}"
+  # The words in {pieces}.
+  helmet: "helmet"
+  chestplate: "chestplate"
+  leggings: "leggings"
+  boots: "boots"
   no-pieces: "none"
   failed:
     type: staff
