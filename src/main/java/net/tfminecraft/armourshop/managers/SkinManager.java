@@ -70,7 +70,6 @@ public class SkinManager implements Listener{
 
 	private void clickSkin(Player p, ASInventoryHolder holder, int slot, ItemStack item) {
 		SkinCategory c = CategoryLoader.getByString(holder.getCategory());
-		// A reload can take the category away while its menu is open.
 		if(c == null || item.getType().equals(Material.GRAY_STAINED_GLASS_PANE)) return;
 		if(slot == 3 || slot == 5) {
 			Integer page = item.getItemMeta().getPersistentDataContainer().get(InventoryManager.key("page"), PersistentDataType.INTEGER);

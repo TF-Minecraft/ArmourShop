@@ -15,6 +15,7 @@ import net.tfminecraft.armourshop.managers.BookSignSkinListener;
 import net.tfminecraft.armourshop.managers.BookCommandSkinListener;
 import net.tfminecraft.armourshop.managers.BookReplaceListener;
 import net.tfminecraft.armourshop.managers.SkinManager;
+import net.tfminecraft.armourshop.holder.ASInventoryHolder;
 import net.tfminecraft.armourshop.pack.reload.DeferredIaReloadService;
 import net.tfminecraft.armourshop.pack.apply.PackPullScheduler;
 import net.tfminecraft.armourshop.pack.reload.PendingReloadQueue;
@@ -126,9 +127,18 @@ public class ArmourShop extends JavaPlugin{
 	public void reload() {
 		Texts.reload();
 		loadConfigs();
+		closeMenus();
 		net.tfminecraft.armourshop.pack.catalog.CatalogSyncService.pushAsync(this);
 		// Do not touch the pending-reload queue. Importing approved-but-unwritten
 		// ids here caused the next zip to mark those skins applied.
+	}
+	/** Icons of a menu that is still open may stand for things the files no longer say. */
+	private void closeMenus() {
+		for (Player player : getServer().getOnlinePlayers()) {
+			if (player.getOpenInventory().getTopInventory().getHolder() instanceof ASInventoryHolder) {
+				player.closeInventory();
+			}
+		}
 	}
 	public void reloadMessage(Player p) {
 		Texts.send(p, "reload.start");

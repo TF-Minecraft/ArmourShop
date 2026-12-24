@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 import java.nio.file.*;
 import java.util.*;
+import net.tfminecraft.armourshop.holder.ASInventoryHolder;
 import net.tfminecraft.armourshop.loaders.*;
 import net.tfminecraft.armourshop.pack.apply.PackPullScheduler;
 import net.tfminecraft.armourshop.pack.catalog.CatalogSyncService;
@@ -35,6 +36,10 @@ class ArmourShopLifecycleTest {
             Files.writeString(texts,"skin: {gone: 'x'}\n");plugin.reloadMessage(player);assertEquals("messages.yml has mistakes: 1. See /tlibs messages check.",Said.to(player).getLast());assertEquals(5,Said.to(player).size());
             for(var one:Said.sent().all())assertEquals(MessageType.STAFF,one.message().type());
             verify(plugin.getPendingReloadQueue(),times(1)).load();
+            var shopper=MockBukkit.getMock().addPlayer();var other=MockBukkit.getMock().addPlayer();
+            var chest=MockBukkit.getMock().createInventory(null,9);var menu=MockBukkit.getMock().createInventory(new ASInventoryHolder(ASInventoryHolder.Menu.TYPE,false),9);
+            shopper.openInventory(menu);other.openInventory(chest);plugin.reload();// only the shop's own menus close
+            assertNotSame(menu,shopper.getOpenInventory().getTopInventory());assertSame(chest,other.getOpenInventory().getTopInventory());
             plugin.onDisable();verify(schedulers.constructed().getFirst()).stop();
             try(var paths=Files.walk(plugin.getDataFolder().toPath())){for(Path path:paths.sorted(Comparator.reverseOrder()).toList())Files.delete(path);}
             Files.createDirectories(texts);// messages.yml cannot be read or written: the rest still starts
