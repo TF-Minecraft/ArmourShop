@@ -1,5 +1,11 @@
 package net.tfminecraft.armourshop.managers;
 
+import net.tfminecraft.armourshop.Said;
+import net.tfminecraft.armourshop.Texts;
+import net.kyori.adventure.text.Component;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.MessageType;
+import org.junit.jupiter.api.extension.ExtendWith;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -33,6 +39,7 @@ import org.mockbukkit.mockbukkit.*;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockito.MockedStatic;
 
+@ExtendWith(Said.class)
 class CommandManagerTest {
     private ServerMock server;
     private PlayerMock player;
@@ -79,12 +86,13 @@ class CommandManagerTest {
         categories.when(() -> CategoryLoader.getByString(id)).thenReturn(cat); return cat;
     }
     private void held(Material type, int amount) { player.getInventory().setItemInMainHand(new ItemStack(type, amount)); }
-    private String message() { return player.nextMessage(); }
+    private String message() { return Said.next(player); }
 
     @Test void recognizesOnlyOwnCommandAndOpensPlayerMenuWithoutArguments() {
         when(command.getName()).thenReturn("other"); assertFalse(run(console, "reload"));
-        when(command.getName()).thenReturn("ArmourShop"); assertFalse(run(console)); assertTrue(run(player));
-        assertEquals("§7Armourshop Type", player.getOpenInventory().getTitle()); assertFalse(run(console, "unknown"));
+        when(command.getName()).thenReturn("ArmourShop"); assertTrue(run(console)); Said.once(console, "Usage: /as | /as reload | /as token delete <code> |"); assertTrue(run(player));
+        assertEquals("Armourshop Type", Said.plain(player.getOpenInventory().title())); assertEquals(List.of(), Said.to(player));
+        assertTrue(run(player, "unknown")); assertTrue(run(player, "reload", "now")); Said.times(2, player, "/as model apply <category_id> <skin_id>"); Said.sent().assertSent(player, MessageType.USAGE, Said.to(player).getFirst());
     }
 
     @Test void reloadAndAdministrativeOperationsEnforcePermissions() {
@@ -93,30 +101,31 @@ class CommandManagerTest {
         var denied = mock(CommandSender.class);
         for (String[] args : List.of(new String[]{"reload"}, new String[]{"token", "delete", "code"}, new String[]{"listtokens"},
             new String[]{"pack", "pull"}, new String[]{"pack", "sync"}, new String[]{"catalog", "sync"}, new String[]{"submission", "delete", "id"},
-            new String[]{"skin", "delete", "id"}, new String[]{"model", "apply", "cat", "skin"})) assertTrue(run(denied, args));
+            new String[]{"skin", "delete", "id"}, new String[]{"model", "apply", "cat", "skin"})) { clearInvocations(denied); assertTrue(run(denied, args)); verify(denied, times(args[0].equals("reload") ? 0 : 1)).sendMessage(any(Component.class)); }
         assertTrue(workers.isEmpty());
-        player.addAttachment(plugin, "armourshop.admin", false); assertTrue(run(player, "reload")); assertTrue(message().contains("do not have access"));
+        player.addAttachment(plugin, "armourshop.admin", false); assertTrue(run(player, "reload"));
+        assertEquals("You don't have permission to do that.", player.nextMessage().replaceAll("§x(§.){6}|§.", "")); assertNull(player.nextMessage()); assertEquals(List.of(), Said.to(player)); verify(plugin, times(1)).reloadMessage(any());
     }
 
     @Test void usageAndTokenMigrationMessagesGuidePlayers() {
-        assertTrue(run(player, "token", "create")); assertTrue(message().contains("/token create skin"));
+        assertTrue(run(player, "token", "create")); assertEquals("Use /token create skin instead.", message());
         for (String[] args : List.of(new String[]{"token", "delete"}, new String[]{"submission", "delete"}, new String[]{"skin", "delete"}, new String[]{"model"}, new String[]{"model", "unknown"})) {
             assertTrue(run(player, args)); assertTrue(message().contains("Usage:"));
         }
         assertTrue(run(player, "model", "apply", "cat", "skin")); assertTrue(message().contains("Hold the item"));
-        assertTrue(run(console, "model", "apply", "cat", "skin")); verify(console).sendMessage(contains("Only a player"));
+        assertTrue(run(console, "model", "apply", "cat", "skin")); verify(console).sendMessage(any(Component.class)); assertEquals(List.of(), Said.to(console));
     }
 
     @Test void deletesSubmissionAndStaffSkinOnWorkerThenRepliesOnMain() {
         try (var submissions = mockStatic(SubmissionDeleteRunner.class); var skins = mockStatic(SkinDeleteRunner.class);
              var submissionCache = mockStatic(DeletableSubmissionCache.class); var skinCache = mockStatic(DeletableStaffSkinCache.class)) {
-            submissions.when(() -> SubmissionDeleteRunner.run("one")).thenReturn("submission removed");
-            skins.when(() -> SkinDeleteRunner.run("two")).thenReturn("skin removed");
+            submissions.when(() -> SubmissionDeleteRunner.run("one")).thenReturn(new Texts.Reply("delete.submission-done", Arg.text("id", "one"), Arg.text("name", "<red>Ada")));
+            skins.when(() -> SkinDeleteRunner.run("two")).thenReturn(new Texts.Reply("delete.failed", Arg.text("reason", "offline")));
             assertTrue(run(console, "submission", "delete", "one")); assertEquals(1, workers.size()); submissions.verifyNoInteractions();
             drain(); submissions.verify(() -> SubmissionDeleteRunner.run("one")); submissionCache.verify(DeletableSubmissionCache::invalidate);
-            verify(console).sendMessage(contains("submission removed"));
+            assertEquals(List.of("Deleting submission...", "Deleted submission one (<red>Ada). Shop and pack cleared; IA refresh queued."), Said.to(console));
             assertTrue(run(console, "skin", "delete", "two")); drain(); skins.verify(() -> SkinDeleteRunner.run("two")); skinCache.verify(DeletableStaffSkinCache::invalidate);
-            verify(console).sendMessage(contains("skin removed"));
+            assertEquals(List.of("Deleting staff skin...", "offline"), Said.to(console).subList(2, 4));
         }
     }
 
@@ -134,16 +143,16 @@ class CommandManagerTest {
 
     @Test void tokenListsUseNamesOfflineLookupAndUuidFallbacks() {
         client.when(ProvinceSystemClient::listActiveCodes).thenReturn(ActiveCodesResult.fail(null), ActiveCodesResult.fail("offline"), ActiveCodesResult.success(List.of()));
-        run(console, "listtokens"); drain(); verify(console).sendMessage(contains("Could not list tokens"));
-        run(console, "listtokens"); drain(); verify(console).sendMessage(contains("offline"));
-        run(console, "listtokens"); drain(); verify(console).sendMessage(contains("No active unused tokens"));
+        run(console, "listtokens"); drain(); Said.once(console, "Could not list tokens");
+        run(console, "listtokens"); drain(); Said.once(console, "offline");
+        run(console, "listtokens"); drain(); Said.once(console, "No active unused tokens");
         UUID known = UUID.randomUUID(), unknown = UUID.randomUUID(); var offline = mock(OfflinePlayer.class); when(offline.getName()).thenReturn("Cached");
         var nameless = mock(OfflinePlayer.class); when(nameless.getName()).thenReturn(" ");
         bukkit.when(() -> Bukkit.getOfflinePlayer(known)).thenReturn(offline); bukkit.when(() -> Bukkit.getOfflinePlayer(unknown)).thenReturn(nameless);
         List<ActiveCode> codes = List.of(new ActiveCode("one", null, " Named ", null, null), new ActiveCode("two", null, null, null, null),
             new ActiveCode("three", " " + known + " ", " ", null, null), new ActiveCode("four", "not-a-uuid", null, null, null), new ActiveCode("five", unknown.toString(), null, null, null));
         client.when(ProvinceSystemClient::listActiveCodes).thenReturn(ActiveCodesResult.success(codes));
-        run(console, "listtokens"); drain(); verify(console).sendMessage(contains("Active tokens (5)")); verify(console).sendMessage(contains("Cached"));
+        run(console, "listtokens"); drain(); Said.once(console, "Active tokens (5)"); Said.once(console, "three - Cached ");
         try (var chat = mockStatic(ChatMessages.class)) {
             run(player, "listtokens"); drain(); chat.verify(() -> ChatMessages.sendTokenListLine(player, "one", "Named"));
             chat.verify(() -> ChatMessages.sendTokenListLine(player, "two", "?")); chat.verify(() -> ChatMessages.sendTokenListLine(player, "three", "Cached"));
@@ -154,28 +163,28 @@ class CommandManagerTest {
     @Test void catalogAndPackSyncReportBothSuccessAndFailure() {
         var reload = mock(DeferredIaReloadService.class); when(plugin.getDeferredIaReloadService()).thenReturn(reload);
         when(reload.pruneQueueToApproved(log)).thenReturn(DeferredIaReloadService.SyncResult.ok(4, 2), DeferredIaReloadService.SyncResult.failed(null), DeferredIaReloadService.SyncResult.failed("offline"));
-        run(console, "pack", "sync"); drain(); verify(console).sendMessage(contains("4 → 2"));
-        run(console, "pack", "sync"); drain(); verify(console).sendMessage(contains("Pack sync failed: unknown error"));
-        run(console, "pack", "sync"); drain(); verify(console).sendMessage(contains("Pack sync failed: offline"));
+        run(console, "pack", "sync"); drain(); Said.once(console, "still approved: 2 of 4");
+        run(console, "pack", "sync"); drain(); Said.once(console, "Pack sync failed: unknown error");
+        run(console, "pack", "sync"); drain(); Said.once(console, "Pack sync failed: offline");
         try (var catalog = mockStatic(CatalogSyncService.class)) {
             catalog.when(CatalogSyncService::pushNow).thenReturn(CatalogPushResult.success(2, 3, 4, "now"), CatalogPushResult.fail("offline"));
-            run(console, "catalog", "sync"); drain(); verify(console).sendMessage(contains("categories=2 skin_sets=3 scrolls=4"));
-            run(console, "catalog", "sync"); drain(); verify(console).sendMessage(contains("Catalog sync failed: offline"));
+            run(console, "catalog", "sync"); drain(); Said.once(console, "categories=2 skin_sets=3 scrolls=4");
+            run(console, "catalog", "sync"); drain(); Said.once(console, "Catalog sync failed: offline");
         }
     }
 
     @Test void packPullReportsBusyFailureAndTruncatesLongSuccessfulDetails() {
         try (var pulls = mockStatic(PackPullRunner.class)) {
             pulls.when(() -> PackPullRunner.run(eq(true), any())).thenAnswer(i -> { i.<Consumer<PackPullRunner.PullResult>>getArgument(1).accept(PackPullRunner.PullResult.skippedBusy()); return false; });
-            run(console, "pack", "pull"); verify(console, times(2)).sendMessage(contains("Pack pull already running"));
+            run(console, "pack", "pull"); Said.times(2, console, "Pack pull already running");
             pulls.when(() -> PackPullRunner.run(eq(true), any())).thenAnswer(i -> { i.<Consumer<PackPullRunner.PullResult>>getArgument(1).accept(PackPullRunner.PullResult.failed("offline")); return true; });
-            run(console, "pack", "pull"); verify(console).sendMessage(contains("Pack pull failed: offline"));
+            run(console, "pack", "pull"); Said.once(console, "Pack pull failed: offline");
         }
         try (var apply = mockStatic(PackApplyService.class)) {
-            List<String> messages = new ArrayList<>(); for (int i = 0; i < 10; i++) messages.add("detail " + i);
+            List<Texts.Reply> messages = new ArrayList<>(); for (int i = 0; i < 10; i++) messages.add(new Texts.Reply("pack.permission-failed", Arg.text("slug", "detail " + i)));
             apply.when(() -> PackApplyService.pullAndWrite(log)).thenReturn(new PackApplyService.ApplySummary(0, 0, 0, messages, List.of()), new PackApplyService.ApplySummary(0, 0, 0, List.of(), List.of()));
-            run(console, "pack", "pull"); drain(); verify(console).sendMessage(contains("2 more (see console)"));
-            verify(console).sendMessage("§7detail 7"); verify(console, never()).sendMessage("§7detail 8");
+            run(console, "pack", "pull"); drain(); Said.once(console, "2 more (see console)");
+            Said.once(console, "detail 7"); Said.times(0, console, "detail 8");
             run(console, "pack", "pull"); drain(); assertFalse(PackPullRunner.isRunning());
         }
     }

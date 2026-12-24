@@ -1,5 +1,6 @@
 package net.tfminecraft.armourshop.pack.delete;
 
+import net.tfminecraft.armourshop.Said;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -200,15 +201,18 @@ class PackDeletionTest {
             () -> assertThrows(UnsupportedOperationException.class, () -> DeletableStaffSkinCache.snapshot().clear()));
     }
 
+    private static String submissionText(String id) { return Said.text(SubmissionDeleteRunner.run(id)); }
+    private static String skinText(String id) { return Said.text(SkinDeleteRunner.run(id)); }
+
     @Test void deleteRunnersValidateInputApiResultsLaneAndStaffCategory() {
-        for (Function<String, String> run : List.<Function<String, String>>of(SubmissionDeleteRunner::run, SkinDeleteRunner::run)) {
+        for (Function<String, String> run : List.<Function<String, String>>of(PackDeletionTest::submissionText, PackDeletionTest::skinText)) {
             assertTrue(run.apply(null).contains("required")); assertTrue(run.apply(" ").contains("required"));
             client.when(() -> ProvinceSystemClient.getSubmission("id")).thenReturn(PluginSubmissionResult.fail("offline"), PluginSubmissionResult.fail(null), PluginSubmissionResult.success(null));
             assertEquals("offline", run.apply("id")); assertTrue(run.apply("id").contains("Could not load")); assertTrue(run.apply("id").contains("Could not load"));
         }
-        fetched(submission(true, null, null, "category", null)); assertTrue(SubmissionDeleteRunner.run("id").contains("staff skin"));
-        fetched(submission(false, null, null, null, null)); assertTrue(SkinDeleteRunner.run("id").contains("player submission"));
-        for (String category : Arrays.asList(null, " ")) {fetched(submission(true, null, null, category, null)); assertTrue(SkinDeleteRunner.run("id").contains("missing category"));}
+        fetched(submission(true, null, null, "category", null)); assertTrue(submissionText("id").contains("staff skin"));
+        fetched(submission(false, null, null, null, null)); assertTrue(skinText("id").contains("player submission"));
+        for (String category : Arrays.asList(null, " ")) {fetched(submission(true, null, null, category, null)); assertTrue(skinText("id").contains("missing its category"));}
         client.verify(() -> ProvinceSystemClient.revokeSubmission(anyString()), never());
     }
 
@@ -216,7 +220,7 @@ class PackDeletionTest {
         var owner = UUID.randomUUID(); fetched(submission(false, owner.toString(), "Display", null, null));
         Path file = put(PackPaths.configsDir(temp).resolve("skin.yml"));
         try (var shops = mockStatic(ShopSubmissionWriter.class); var grants = mockStatic(LuckPermsGrant.class)) {
-            assertTrue(SubmissionDeleteRunner.run(" id ").contains("(Display)")); assertFalse(Files.exists(file));
+            assertTrue(submissionText(" id ").contains("(Display)")); assertFalse(Files.exists(file));
             shops.verify(() -> ShopSubmissionWriter.remove("skin", "item", List.of(), log)); grants.verify(() -> LuckPermsGrant.revokeSubmission(owner, "skin", log));
             assertEquals(1, main.size()); verifyNoInteractions(reload); main.remove().run(); verify(plugin).reload(); verify(reload).requestFlush(false, true); verifyNoMoreInteractions(reload);
         }
@@ -233,9 +237,9 @@ class PackDeletionTest {
     @Test void staffDeleteUsesStaffNamespaceAndCategoryThenReloadsAndFlushes() throws Exception {
         fetched(submission(true, null, " ", "category", "custom")); Path file = put(PackPaths.configsDir(temp, "custom").resolve("skin.yml"));
         try (var shops = mockStatic(ShopSubmissionWriter.class)) {
-            assertTrue(SkinDeleteRunner.run("id").contains("(skin)")); assertFalse(Files.exists(file));
+            assertTrue(skinText("id").contains("(skin)")); assertFalse(Files.exists(file));
             shops.verify(() -> ShopSubmissionWriter.removeStaff("skin", "item", List.of(), "category", log)); main.remove().run(); verify(plugin).reload(); verify(reload).requestFlush(false, true);
-            fetched(submission(true, null, "Named skin", "category", "custom")); assertTrue(SkinDeleteRunner.run("id").contains("(Named skin)"));
+            fetched(submission(true, null, "Named skin", "category", "custom")); assertTrue(skinText("id").contains("(Named skin)"));
         }
     }
 
@@ -248,9 +252,9 @@ class PackDeletionTest {
             for (boolean staff : List.of(false, true)) {
                 fetched(submission(staff, "bad-uuid", null, "category", null));
                 client.when(() -> ProvinceSystemClient.revokeSubmission("id")).thenReturn(SimpleResult.fail("offline"), SimpleResult.fail(null), SimpleResult.success());
-                assertTrue((staff ? SkinDeleteRunner.run("id") : SubmissionDeleteRunner.run("id")).contains("offline"));
-                Cache.iaContentsPath = " "; assertTrue((staff ? SkinDeleteRunner.run("id") : SubmissionDeleteRunner.run("id")).contains("unknown")); assertTrue(main.isEmpty());
-                Cache.iaContentsPath = null; assertTrue((staff ? SkinDeleteRunner.run("id") : SubmissionDeleteRunner.run("id")).contains("(skin)")); main.clear(); Cache.iaContentsPath = temp.toString();
+                assertTrue((staff ? skinText("id") : submissionText("id")).contains("offline"));
+                Cache.iaContentsPath = " "; assertTrue((staff ? skinText("id") : submissionText("id")).contains("unknown")); assertTrue(main.isEmpty());
+                Cache.iaContentsPath = null; assertTrue((staff ? skinText("id") : submissionText("id")).contains("(skin)")); main.clear(); Cache.iaContentsPath = temp.toString();
             }
             verify(log, atLeastOnce()).warning(contains("pack remove failed")); verify(log, atLeastOnce()).warning(contains("shop remove failed")); verify(log, atLeastOnce()).warning(contains("invalid player uuid"));
         }

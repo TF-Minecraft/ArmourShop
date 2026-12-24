@@ -1,5 +1,6 @@
 package net.tfminecraft.armourshop.pack.apply;
 
+import net.tfminecraft.armourshop.Said;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -106,16 +107,16 @@ class VehiclePackApplyTest {
 
     @Test void gapsAndWrongSizesFailWithoutWriting() {
         var gap = apply(vehicle(List.of("ship_1.png")));
-        assertEquals(1, gap.failed); assertTrue(gap.messages.getFirst().contains("numbered 0..0 without gaps"), gap.messages.toString());
+        assertEquals(1, gap.failed); assertTrue(Said.text(gap.messages.getFirst()).contains("numbered 0..0 without gaps"), gap.messages.toString());
         downloads.put("ship_1.png", downloads.get("ship_0.png"));
         var size = apply(vehicle(List.of("ship_0.png", "ship_1.png")));
-        assertEquals(1, size.failed); assertTrue(size.messages.getFirst().contains("texture 1 must be 2x2"), size.messages.toString());
+        assertEquals(1, size.failed); assertTrue(Said.text(size.messages.getFirst()).contains("texture 1 must be 2x2"), size.messages.toString());
         downloads.put("ship_1.png", downloads.get("ship_0.png"));
         var staff = apply(vehicle(List.of("ship_0.png"), OWNER, true));
-        assertTrue(staff.messages.getFirst().contains("vehicle skins have no staff lane"), staff.messages.toString());
+        assertTrue(Said.text(staff.messages.getFirst()).contains("vehicle skins have no staff lane"), staff.messages.toString());
         for (String owner : new String[] {null, "someone"}) {
             var noOwner = apply(vehicle(List.of("ship_0.png"), owner, false));
-            assertTrue(noOwner.messages.getFirst().contains("needs the uploader's uuid"), noOwner.messages.toString());
+            assertTrue(Said.text(noOwner.messages.getFirst()).contains("needs the uploader's uuid"), noOwner.messages.toString());
         }
         assertFalse(Files.exists(VehicleSkinWriter.blueprintPath(blueprints, "ship")));
     }

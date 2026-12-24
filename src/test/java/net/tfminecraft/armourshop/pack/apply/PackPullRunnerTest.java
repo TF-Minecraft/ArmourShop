@@ -1,5 +1,7 @@
 package net.tfminecraft.armourshop.pack.apply;
 
+import net.tfminecraft.armourshop.Said;
+import net.tfminecraft.armourshop.Texts;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -66,9 +68,9 @@ class PackPullRunnerTest {
         assertFalse(PackPullRunner.run(true, completed::add)); assertFalse(PackPullRunner.run(false, null));
         assertEquals(1, workers.size()); assertTrue(completed.isEmpty());
         main.removeFirst().run(); assertTrue(completed.getFirst().busy);
-        assertEquals("Pack pull already running.", completed.getFirst().summaryLine());
+        assertEquals("Pack pull already running.", Said.text(completed.getFirst().summary()));
         finish(); assertFalse(PackPullRunner.isRunning()); assertEquals(2, completed.size());
-        assertEquals("Pack pull done: wrote=0 skipped=0 failed=0 shop=0/0 lp=0/0 queued=0", completed.getLast().summaryLine());
+        assertEquals("Pack pull done: wrote=0 skipped=0 failed=0 shop=0/0 lp=0/0 queued=0", Said.text(completed.getLast().summary()));
     }
 
     @Test void writesAndGrantsMustBothSucceedBeforeQueuing() throws Exception {
@@ -82,7 +84,7 @@ class PackPullRunnerTest {
         var missingId = sub(null, null, true);
         var blankId = sub(" ", null, true);
         var submissions = List.of(player, staff, shopFailed, invalidUuid, missingUuid, blankUuid, denied, missingId, blankId);
-        apply.when(() -> PackApplyService.pullAndWrite(log)).thenReturn(new PackApplyService.ApplySummary(9, 2, 1, List.of("pack detail"), submissions));
+        apply.when(() -> PackApplyService.pullAndWrite(log)).thenReturn(new PackApplyService.ApplySummary(9, 2, 1, List.of(new Texts.Reply("pack.none-waiting")), submissions));
         shop.when(() -> ShopSubmissionWriter.write(shopFailed, log)).thenThrow(new IOException("disk full"));
         grants.when(() -> LuckPermsGrant.grantSubmission(eq(OWNER), anyString(), eq(log))).thenAnswer(i -> !"denied".equals(i.getArgument(1)));
         var reload = mock(DeferredIaReloadService.class); var queue = new PendingReloadQueue(plugin);
@@ -95,8 +97,8 @@ class PackPullRunnerTest {
         var result = completed.getFirst(); assertFalse(result.failed); assertNull(result.error);
         assertEquals(9, result.written); assertEquals(2, result.skipped); assertEquals(1, result.failedCount);
         assertEquals(8, result.shopOk); assertEquals(1, result.shopFail); assertEquals(2, result.lpOk); assertEquals(4, result.lpFail); assertEquals(2, result.queued);
-        assertTrue(result.messages.contains("shop fail shop_failed: disk full")); assertTrue(result.messages.contains("lp fail invalid: invalid uuid"));
-        assertTrue(result.messages.contains("lp fail denied")); assertEquals("pack detail", result.messages.getFirst());
+        List<String> said = result.messages.stream().map(Said::text).toList(); assertTrue(said.contains("shop fail shop_failed: disk full")); assertTrue(said.contains("lp fail invalid: invalid uuid"));
+        assertTrue(said.contains("lp fail denied")); assertEquals("No approved submissions pending apply.", said.getFirst());
         assertFalse(PackPullRunner.isRunning());
     }
 
@@ -113,8 +115,8 @@ class PackPullRunnerTest {
         List<PackPullRunner.PullResult> completed = new ArrayList<>();
         assertTrue(PackPullRunner.run(false, completed::add)); finish();
         var result = completed.getFirst(); assertTrue(result.failed); assertFalse(result.busy); assertEquals("broken", result.error);
-        assertEquals("Pack pull failed: broken", result.summaryLine()); assertTrue(result.messages.isEmpty()); assertFalse(PackPullRunner.isRunning());
-        assertEquals("Pack pull failed: unknown", PackPullRunner.PullResult.failed(null).summaryLine());
+        assertEquals("Pack pull failed: broken", Said.text(result.summary())); assertTrue(result.messages.isEmpty()); assertFalse(PackPullRunner.isRunning());
+        assertEquals("Pack pull failed: unknown error", Said.text(PackPullRunner.PullResult.failed(null).summary()));
         assertTrue(PackPullRunner.run(false, null)); finish(); assertFalse(PackPullRunner.isRunning());
     }
 

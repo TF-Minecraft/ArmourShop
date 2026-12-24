@@ -1,5 +1,7 @@
 package net.tfminecraft.armourshop.managers;
 
+import net.tfminecraft.armourshop.Said;
+import org.junit.jupiter.api.extension.ExtendWith;
 import static net.tfminecraft.armourshop.restore.RestoreKit.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -25,6 +27,7 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockito.MockedStatic;
 
 @SuppressWarnings("deprecation")
+@ExtendWith(Said.class)
 class ResetMenuTest {
     private PlayerMock player;
     private ArmourShop previous;
@@ -94,27 +97,27 @@ class ResetMenuTest {
         menus.typeView(player); click(InventoryManager.RESET_SLOT);
         assertInstanceOf(ResetHolder.class, top().getHolder());
         assertEquals(Material.DIAMOND_HELMET, top().getItem(0).getType());
-        assertEquals("\u00A7eClick to take the skin off", top().getItem(0).getItemMeta().getLore().getLast());
+        assertEquals("Click to take the skin off", Said.lore(top().getItem(0)).getLast());
         assertEquals("Knight", top().getItem(1).getItemMeta().getLore().getFirst());
         assertNotNull(top().getItem(2), "a whole MMOItems type listed counts"); assertNull(top().getItem(3), "not in any base set"); assertEquals(Material.BARRIER, top().getItem(ResetMenu.BACK).getType());
 
         click(0);
         assertEquals(Material.CHAINMAIL_HELMET, inventory.getItem(0).getType()); assertEquals("", read(inventory.getItem(0), "ia"));
-        assertTrue(player.nextMessage().contains("own look again"));
+        assertTrue(Said.next(player).contains("own look again"));
         assertEquals(Material.DIAMOND_HELMET, top().getItem(0).getType()); assertNotNull(top().getItem(1)); assertNull(top().getItem(2), "only the other skinned pieces are left");
 
         inventory.setItem(7, null); inventory.setItem(5, helmet(false)); click(0);
-        assertTrue(player.nextMessage().contains("changed"));
+        assertTrue(Said.next(player).contains("changed"));
         assertEquals(Material.PAPER, top().getItem(22).getType(), "nothing left to reset");
         var holder = (ResetHolder) top().getHolder();
         assertDoesNotThrow(() -> new ResetMenu().click(player, holder, 30)); assertDoesNotThrow(() -> new ResetMenu().click(player, holder, -1));
-        click(ResetMenu.BACK); assertEquals("\u00A77Armourshop Type", player.getOpenInventory().getTitle());
+        click(ResetMenu.BACK); assertEquals("Armourshop Type", Said.plain(player.getOpenInventory().title()));
     }
 
     @Test void aStackKeepsItsSizeAndAnEmptiedSlotCountsAsChanged() {
         var inventory = player.getInventory(); var stack = helmet(true); stack.setAmount(3); inventory.setItem(4, stack);
         new ResetMenu().open(player); var holder = (ResetHolder) top().getHolder();
-        inventory.setItem(4, null); new ResetMenu().click(player, holder, 0); assertTrue(player.nextMessage().contains("changed"));
+        inventory.setItem(4, null); new ResetMenu().click(player, holder, 0); assertTrue(Said.next(player).contains("changed"));
         inventory.setItem(4, stack); new ResetMenu().open(player); click(0);
         assertEquals(3, inventory.getItem(4).getAmount());
     }

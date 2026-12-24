@@ -21,6 +21,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import dev.lone.itemsadder.api.CustomStack;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.tfminecraft.armourshop.Texts;
 import net.tfminecraft.tlibs.objects.api.subapi.ItemSkinPreserver;
 
 /** Let Essentials authorize /book, then retain the custom item during its conversion. */
@@ -66,7 +67,7 @@ public final class BookCommandSkinListener implements Listener {
             command.execute(event.getPlayer(), words[0], Arrays.copyOfRange(words, 1, words.length));
         } catch (CommandException failure) {
             command.getPlugin().getLogger().log(Level.SEVERE, "Failed custom book command", failure);
-            event.getPlayer().sendMessage("An error occurred while editing your book. Please contact staff.");
+            Texts.send(event.getPlayer(), "book.failed");
         }
         ItemStack converted = event.getPlayer().getInventory().getItemInMainHand();
         if (!isBook(converted)) return;

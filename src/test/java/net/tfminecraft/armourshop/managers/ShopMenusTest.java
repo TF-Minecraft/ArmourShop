@@ -1,5 +1,7 @@
 package net.tfminecraft.armourshop.managers;
 
+import net.tfminecraft.armourshop.Said;
+import org.junit.jupiter.api.extension.ExtendWith;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -28,6 +30,7 @@ import org.mockbukkit.mockbukkit.*;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.mockito.MockedStatic;
 
+@ExtendWith(Said.class)
 class ShopMenusTest {
     private ServerMock server;
     private PlayerMock player;
@@ -61,7 +64,7 @@ class ShopMenusTest {
         baseLoader = mockStatic(BaseSetLoader.class); baseLoader.when(() -> BaseSetLoader.getByString("iron")).thenReturn(base);
         categories = new ArrayList<>(); categoryLoader = mockStatic(CategoryLoader.class);
         categoryLoader.when(CategoryLoader::get).thenAnswer(i -> categories);
-        categoryLoader.when(() -> CategoryLoader.getByName(anyString())).thenAnswer(i -> categories.stream().filter(c -> c.getName().equalsIgnoreCase(i.getArgument(0))).findFirst().orElse(null));
+        categoryLoader.when(() -> CategoryLoader.getByString(anyString())).thenAnswer(i -> categories.stream().filter(c -> c.getId().equalsIgnoreCase(i.getArgument(0))).findFirst().orElse(null));
         categoryLoader.when(() -> CategoryLoader.getByContainsSet(anyString())).thenAnswer(i -> categories.stream().flatMap(c -> c.getSets().stream()).filter(s -> s != null && s.getId().equals(i.getArgument(0))).findFirst().orElse(null));
         menus = new InventoryManager(); listener = new SkinManager(); player.openInventory(server.createInventory(null, 9));
     }
@@ -79,6 +82,7 @@ class ShopMenusTest {
         for (String piece : pieces) yaml.set(piece, "path_" + piece);
         var skin = new SkinSet(id, yaml); cat.addSet(skin); return skin;
     }
+    private String title() { return Said.plain(player.getOpenInventory().title()); }
     private Inventory top() { return player.getOpenInventory().getTopInventory(); }
     private InventoryClickEvent click(int rawSlot) {
         return new InventoryClickEvent(player.getOpenInventory(), InventoryType.SlotType.CONTAINER, rawSlot, ClickType.LEFT, InventoryAction.PICKUP_ALL);
@@ -99,8 +103,8 @@ class ShopMenusTest {
         assertEquals("Allowed", top().getItem(1).getItemMeta().getDisplayName()); assertEquals(Material.BARRIER, top().getItem(53).getType());
         menus.categoryView(player, true); assertEquals("Items", top().getItem(0).getItemMeta().getDisplayName()); assertTrue(((ASInventoryHolder) top().getHolder()).isItem());
         when(creator.getItemFromPath("icon")).thenReturn(null); assertEquals(Material.DIRT, menus.createCategoryItem(armor).getType());
-        assertTrue(menus.createCategoryItem(items).getItemMeta().getLore().getFirst().contains("Items"));
-        assertTrue(menus.createCategoryItem(allowed).getItemMeta().getLore().getFirst().contains("Armor Sets"));
+        assertEquals(List.of("Items: 0"), Said.lore(menus.createCategoryItem(items)));
+        assertEquals(List.of("Armour sets: 0"), Said.lore(menus.createCategoryItem(allowed)));
     }
 
     @Test void categoriesStopAtInventoryCapacityAndSkipDeniedOppositeKinds() {
@@ -151,25 +155,25 @@ class ShopMenusTest {
         assertNull(menus.createSkinItem(skin, "custom-no-meta", ArmorType.ITEM));
         var scroll = new ItemStack(Material.PAPER); var meta = scroll.getItemMeta(); meta.setDisplayName("Special Scroll"); scroll.setItemMeta(meta);
         when(creator.getItemFromPath("scroll")).thenReturn(scroll);
-        assertTrue(menus.createSkinItem(skin, "path", ArmorType.ITEM).getItemMeta().getLore().contains("§7Scroll: Special Scroll"));
+        assertEquals(List.of("Tier: Iron", " ", "Scroll: Special Scroll"), Said.lore(menus.createSkinItem(skin, "path", ArmorType.ITEM)));
         when(creator.getItemFromPath("scroll")).thenReturn(null);
-        assertTrue(menus.createSkinItem(skin, "path", ArmorType.ITEM).getItemMeta().getLore().contains("§7Scroll: scroll"));
+        assertEquals(List.of("Tier: Iron", " ", "Scroll: scroll"), Said.lore(menus.createSkinItem(skin, "path", ArmorType.ITEM)));
     }
 
     @Test void categoryAndTypeClicksNavigateOnlyValidEntries() {
         var cat = category("Armor", false, null); skin(cat, "Skin", null, null, false, "helmet");
         menus.categoryView(player, false); var event = click(53); listener.invenClick(event); assertTrue(event.isCancelled());
-        assertEquals("§7Armourshop Type", player.getOpenInventory().getTitle());
+        assertEquals("Armourshop Type", title());
         listener.invenClick(click(1)); assertTrue(((ASInventoryHolder) top().getHolder()).isItem());
         menus.typeView(player); listener.invenClick(click(0)); assertFalse(((ASInventoryHolder) top().getHolder()).isItem());
-        listener.invenClick(click(0)); assertEquals("Armor", player.getOpenInventory().getTitle());
-        listener.invenClick(click(0)); assertEquals("Armor", player.getOpenInventory().getTitle());
-        listener.invenClick(click(4)); assertEquals("§7Armourshop Categories", player.getOpenInventory().getTitle());
+        listener.invenClick(click(0)); assertEquals("Armor", title());
+        listener.invenClick(click(0)); assertEquals("Armor", title());
+        listener.invenClick(click(4)); assertEquals("Armourshop Categories", title());
         top().setItem(2, new ItemStack(Material.PAPER)); assertDoesNotThrow(() -> listener.invenClick(click(2)));
         listener.invenClick(click(10)); listener.invenClick(click(-999));
         player.openInventory(server.createInventory(null, 9, "Other")); top().setItem(0, new ItemStack(Material.PAPER));
         var unrelated = click(0); listener.invenClick(unrelated); assertFalse(unrelated.isCancelled());
-        player.openInventory(server.createInventory(new ASInventoryHolder(false), 9, "Unknown")); top().setItem(0, new ItemStack(Material.PAPER));
+        player.openInventory(server.createInventory(new ASInventoryHolder(ASInventoryHolder.Menu.SKINS, false, "gone"), 9, "Unknown")); top().setItem(0, new ItemStack(Material.PAPER));
         assertDoesNotThrow(() -> listener.invenClick(click(0)));
     }
 
@@ -196,10 +200,10 @@ class ShopMenusTest {
         var cat = category("Items", true, null); skin(cat, "skin", null, "scroll", false, "item"); menus.skinView(player, cat, 0, true);
         top().setItem(9, new ItemStack(Material.PAPER)); listener.invenClick(click(9)); verifyNoInteractions(merger);
         top().setItem(9, tagged("unknown.item")); listener.invenClick(click(9)); verifyNoInteractions(merger);
-        top().setItem(9, tagged("skin.item")); listener.invenClick(click(9)); assertTrue(player.nextMessage().contains("right scroll"));
+        top().setItem(9, tagged("skin.item")); listener.invenClick(click(9)); assertTrue(Said.next(player).contains("right scroll"));
         var scroll = new ItemStack(Material.PAPER, 2); player.getInventory().setItem(1, scroll);
         when(checker.checkItemWithPath(nullable(ItemStack.class), eq("scroll"))).thenAnswer(i -> i.getArgument(0) != null && ((ItemStack) i.getArgument(0)).getType() == Material.PAPER);
-        listener.invenClick(click(9)); assertTrue(player.nextMessage().contains("carry nothing"));
+        listener.invenClick(click(9)); assertTrue(Said.next(player).contains("carry nothing"));
         player.getInventory().setItem(2, new ItemStack(Material.STICK));
         when(base.contains(nullable(ItemStack.class), eq(ArmorType.ITEM))).thenAnswer(i -> i.getArgument(0) != null && ((ItemStack) i.getArgument(0)).getType() == Material.STICK);
         when(merger.merge(any(), eq(Optional.empty()), eq("path_item"))).thenReturn(new ItemStack(Material.DIAMOND));
@@ -226,7 +230,7 @@ class ShopMenusTest {
             doReturn(player.getInventory().getItem(slot)).when(event).getCurrentItem();
             assertNotNull(event.getCurrentItem());
             assertEquals(slot, event.getSlot()); assertSame(player.getInventory(), event.getClickedInventory());
-            assertDoesNotThrow(() -> listener.invenClick(event)); assertEquals("Items", player.getOpenInventory().getTitle());
+            assertDoesNotThrow(() -> listener.invenClick(event)); assertEquals("Items", title());
         }
     }
 
@@ -272,9 +276,9 @@ class ShopMenusTest {
         when(base.contains(nullable(ItemStack.class), eq(ArmorType.ITEM))).thenAnswer(i -> i.getArgument(0) != null && ((ItemStack) i.getArgument(0)).getType().name().endsWith("_BOOK"));
         when(merger.merge(any(), any(), anyString())).thenReturn(new ItemStack(Material.WRITABLE_BOOK, 1));
         player.getInventory().setItem(1, new ItemStack(Material.WRITTEN_BOOK)); listener.invenClick(click(9));
-        assertEquals(Material.WRITTEN_BOOK, player.getInventory().getItem(1).getType()); assertTrue(player.nextMessage().contains("carry nothing"));
+        assertEquals(Material.WRITTEN_BOOK, player.getInventory().getItem(1).getType()); assertTrue(Said.next(player).contains("carry nothing"));
         player.getInventory().setItem(1, new ItemStack(Material.WRITABLE_BOOK)); when(merger.merge(any(), any(), anyString())).thenReturn(new ItemStack(Material.PAPER));
-        listener.invenClick(click(9)); assertEquals(Material.WRITABLE_BOOK, player.getInventory().getItem(1).getType()); assertTrue(player.nextMessage().contains("carry nothing"));
+        listener.invenClick(click(9)); assertEquals(Material.WRITABLE_BOOK, player.getInventory().getItem(1).getType()); assertTrue(Said.next(player).contains("carry nothing"));
         player.getInventory().setItem(1, new ItemStack(Material.WRITTEN_BOOK));
         when(merger.merge(any(), any(), anyString())).thenReturn(new ItemStack(Material.WRITTEN_BOOK, 2));
         listener.invenClick(click(9)); assertEquals(2, player.getInventory().getItem(1).getAmount());

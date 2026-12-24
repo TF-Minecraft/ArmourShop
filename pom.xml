@@ -16,7 +16,7 @@
         <advancedcrafting.version>2.10.0</advancedcrafting.version>
         <gunsandgadgets.version>2.6.0</gunsandgadgets.version>
         <magic.version>0.17.0</magic.version>
-        <tlibs.version>2.8.0</tlibs.version>
+        <tlibs.version>2.9.1</tlibs.version>
     </properties>
 
     <dependencies>
