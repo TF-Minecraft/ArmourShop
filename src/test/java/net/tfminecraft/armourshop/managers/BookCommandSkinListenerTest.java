@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.mockito.Mockito.*;
 
+@org.junit.jupiter.api.extension.ExtendWith(net.tfminecraft.armourshop.Said.class)
 class BookCommandSkinListenerTest {
     private final Player player = mock(Player.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
@@ -149,7 +150,7 @@ class BookCommandSkinListenerTest {
             .thenThrow(new org.bukkit.command.CommandException("test failure"));
         new BookCommandSkinListener(label -> command, item -> true, (a, b) -> restored)
             .onBookCommand(new PlayerCommandPreprocessEvent(player, "/book unsign"));
-        verify(player).sendMessage(contains("error occurred"));
+        assertEquals(java.util.List.of("An error occurred while editing your book. Please contact staff."), net.tfminecraft.armourshop.Said.to(player));
         verify(inventory).setItemInMainHand(restored);
         verify(essentials.getLogger()).log(eq(java.util.logging.Level.SEVERE),
             eq("Failed custom book command"), any(Throwable.class));

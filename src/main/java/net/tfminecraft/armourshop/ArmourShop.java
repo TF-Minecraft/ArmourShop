@@ -2,7 +2,6 @@ package net.tfminecraft.armourshop;
 
 import java.io.File;
 
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -19,6 +18,8 @@ import net.tfminecraft.armourshop.managers.SkinManager;
 import net.tfminecraft.armourshop.pack.reload.DeferredIaReloadService;
 import net.tfminecraft.armourshop.pack.apply.PackPullScheduler;
 import net.tfminecraft.armourshop.pack.reload.PendingReloadQueue;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.SharedText;
 
 public class ArmourShop extends JavaPlugin{
 	public static ArmourShop plugin;
@@ -39,6 +40,7 @@ public class ArmourShop extends JavaPlugin{
 	@Override
 	public void onEnable() {
 		plugin = this;
+		Texts.load(this);
 		createFolders();
 		createConfigs();
 		loadConfigs();
@@ -122,16 +124,17 @@ public class ArmourShop extends JavaPlugin{
 	}
 	
 	public void reload() {
+		Texts.reload();
 		loadConfigs();
 		net.tfminecraft.armourshop.pack.catalog.CatalogSyncService.pushAsync(this);
 		// Do not touch the pending-reload queue. Importing approved-but-unwritten
 		// ids here caused the next zip to mark those skins applied.
 	}
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	public void reloadMessage(Player p) {
-		p.sendMessage(ChatColor.GREEN + "[ArmourShop]" + ChatColor.YELLOW + " Reloading plugin...");
+		Texts.send(p, "reload.start");
 		reload();
-		p.sendMessage(ChatColor.GREEN + "[ArmourShop]" + ChatColor.YELLOW + " Reloading complete!");
+		Texts.send(p, SharedText.RELOADED);
+		int problems = Texts.problems().size();
+		if (problems > 0) Texts.send(p, "reload.problems", Arg.text("count", problems));
 	}
 }

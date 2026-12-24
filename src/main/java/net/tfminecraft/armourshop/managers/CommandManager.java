@@ -8,7 +8,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -22,9 +21,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import net.tfminecraft.tlibs.TLibs;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.SharedText;
 import net.tfminecraft.tlibs.objects.api.subapi.ArmorMerger;
 import net.tfminecraft.armourshop.restore.SkinNames;
 import net.tfminecraft.armourshop.ArmourShop;
+import net.tfminecraft.armourshop.Texts;
 import net.tfminecraft.armourshop.api.ProvinceSystemClient;
 import net.tfminecraft.armourshop.loaders.CategoryLoader;
 import net.tfminecraft.armourshop.objects.SkinCategory;
@@ -40,8 +42,6 @@ import net.tfminecraft.armourshop.utils.Permissions;
 public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 	public String cmd1 = "armourshop";
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	@Override
 	public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
 		if (!cmd.getName().equalsIgnoreCase(cmd1)) {
@@ -55,7 +55,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 				i.typeView(player);
 				return true;
 			}
-			return false;
+			return usage(sender, label);
 		}
 
 		if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
@@ -70,7 +70,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			}
 			if (sender instanceof Player) {
 				Player p = (Player) sender;
-				p.sendMessage("\u00A7a[ArmourShop] \u00A7cYou do not have access to this command");
+				Texts.send(p, SharedText.NO_PERMISSION);
 			}
 			return true;
 		}
@@ -78,18 +78,14 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 		if (args.length == 2
 			&& args[0].equalsIgnoreCase("token")
 			&& args[1].equalsIgnoreCase("create")) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.YELLOW + "Use "
-				+ ChatColor.AQUA + "/token create skin"
-				+ ChatColor.YELLOW + " (TFMCWeb) instead.");
+			Texts.send(sender, "command.token-create");
 			return true;
 		}
 
 		if (args.length == 2
 			&& args[0].equalsIgnoreCase("token")
 			&& args[1].equalsIgnoreCase("delete")) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Usage: /armourshop token delete <code>");
+			Texts.send(sender, "command.token-delete");
 			return true;
 		}
 
@@ -124,8 +120,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 		if (args.length == 2
 			&& args[0].equalsIgnoreCase("submission")
 			&& args[1].equalsIgnoreCase("delete")) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Usage: /armourshop submission delete <id>");
+			Texts.send(sender, "command.submission-delete");
 			return true;
 		}
 
@@ -138,8 +133,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 		if (args.length == 2
 			&& args[0].equalsIgnoreCase("skin")
 			&& args[1].equalsIgnoreCase("delete")) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Usage: /armourshop skin delete <id>");
+			Texts.send(sender, "command.skin-delete");
 			return true;
 		}
 
@@ -154,38 +148,36 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 				&& args[1].equalsIgnoreCase("apply")) {
 				return handleModelApply(sender, args[2], args[3]);
 			}
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Usage: /armourshop model apply <category_id> <skin_id>");
+			Texts.send(sender, "command.model-apply");
 			return true;
 		}
 
-		return false;
+		return usage(sender, label);
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
+	private static boolean usage(CommandSender sender, String label) {
+		Texts.send(sender, "command.usage", Arg.text("command", "/" + label));
+		return true;
+	}
+
 	private boolean handleModelApply(CommandSender sender, String categoryId, String skinId) {
 		if (!Permissions.isAdmin(sender)) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "You do not have access to this command");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
 		if (!(sender instanceof Player)) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Only a player can apply a model to a held item");
+			Texts.send(sender, SharedText.PLAYERS_ONLY);
 			return true;
 		}
 		Player player = (Player) sender;
 		ItemStack held = player.getInventory().getItemInMainHand();
 		if (held == null || held.getType().isAir()) {
-			player.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Hold the item you want to skin");
+			Texts.send(player, "model.empty-hand");
 			return true;
 		}
 		SkinCategory category = CategoryLoader.getByString(categoryId);
 		if (category == null) {
-			player.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Unknown category: " + categoryId);
+			Texts.send(player, "model.unknown-category", Arg.text("category", categoryId));
 			return true;
 		}
 		SkinSet set = null;
@@ -196,15 +188,12 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			}
 		}
 		if (set == null) {
-			player.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Unknown skin: " + skinId);
+			Texts.send(player, "model.unknown-skin", Arg.text("skin", skinId));
 			return true;
 		}
 		String path = modelPath(set, held);
 		if (path == null) {
-			player.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "That skin has no model for this item. Pieces: "
-				+ pieceList(set));
+			Texts.send(player, "model.no-model", pieceList(set));
 			return true;
 		}
 		ItemMeta previous = held.getItemMeta();
@@ -220,16 +209,14 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			ArmorMerger merger = TLibs.getItemAPI().getArmorMerger();
 			merged = merger.merge(held.clone(), name, path);
 		} catch (Exception ex) {
-			player.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Could not apply that model");
+			Texts.send(player, "model.failed");
 			ArmourShop.plugin.getLogger().warning(
 				"[model-apply] failed " + categoryId + " " + skinId + ": " + ex.getMessage()
 			);
 			return true;
 		}
 		if (merged == null || merged.getType().isAir()) {
-			player.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Could not apply that model");
+			Texts.send(player, "model.failed");
 			return true;
 		}
 		merged.setAmount(Math.max(1, held.getAmount()));
@@ -240,8 +227,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			restoreBook(merged, previousBook, set.addName());
 		}
 		player.getInventory().setItemInMainHand(merged);
-		player.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-			+ ChatColor.YELLOW + "Applied " + set.getId() + " to the item in your hand");
+		Texts.send(player, "model.applied", Arg.text("skin", set.getId()));
 		return true;
 	}
 
@@ -269,7 +255,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 		return null;
 	}
 
-	private static String pieceList(SkinSet set) {
+	private static Arg pieceList(SkinSet set) {
 		List<String> pieces = new ArrayList<>();
 		if (set.hasHelmet()) {
 			pieces.add("helmet");
@@ -284,9 +270,9 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			pieces.add("boots");
 		}
 		if (pieces.isEmpty()) {
-			return "none";
+			return Arg.component("pieces", Texts.component("model.no-pieces"));
 		}
-		return String.join(", ", pieces);
+		return Arg.text("pieces", String.join(", ", pieces));
 	}
 
 	/** setType inside the merger clears book meta. Put the writing back. */
@@ -324,199 +310,145 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 		merged.setItemMeta(bookMeta);
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean handleSubmissionDelete(CommandSender sender, String submissionId) {
 		if (!Permissions.isAdmin(sender)) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "You do not have access to this command");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
-		sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-			+ ChatColor.YELLOW + "Deleting submission…");
+		Texts.send(sender, "delete.submission-start");
 		JavaPlugin plugin = JavaPlugin.getPlugin(ArmourShop.class);
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-			String result = net.tfminecraft.armourshop.pack.delete.SubmissionDeleteRunner
+			Texts.Reply result = net.tfminecraft.armourshop.pack.delete.SubmissionDeleteRunner
 				.run(submissionId);
 			net.tfminecraft.armourshop.pack.delete.DeletableSubmissionCache.invalidate();
 			Bukkit.getScheduler().runTask(plugin, () ->
-				sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-					+ ChatColor.YELLOW + result)
+				Texts.send(sender, result)
 			);
 		});
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean handleSkinDelete(CommandSender sender, String skinId) {
 		if (!Permissions.isAdmin(sender)) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "You do not have access to this command");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
-		sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-			+ ChatColor.YELLOW + "Deleting staff skin…");
+		Texts.send(sender, "delete.skin-start");
 		JavaPlugin plugin = JavaPlugin.getPlugin(ArmourShop.class);
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-			String result = net.tfminecraft.armourshop.pack.delete.SkinDeleteRunner
+			Texts.Reply result = net.tfminecraft.armourshop.pack.delete.SkinDeleteRunner
 				.run(skinId);
 			net.tfminecraft.armourshop.pack.delete.DeletableStaffSkinCache.invalidate();
 			Bukkit.getScheduler().runTask(plugin, () ->
-				sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-					+ ChatColor.YELLOW + result)
+				Texts.send(sender, result)
 			);
 		});
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean handlePackPull(CommandSender sender) {
 		if (!Permissions.isAdmin(sender)) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "You do not have access to this command");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
 
-		sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-			+ ChatColor.YELLOW + "Pulling approved skins…");
+		Texts.send(sender, "pack.start");
 		boolean started = PackPullRunner.run(true, result -> {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.YELLOW + result.summaryLine());
+			Texts.send(sender, result.summary());
 			if (result.busy || result.failed) {
 				return;
 			}
 			int shown = 0;
 			for (String line : result.messages) {
 				if (shown >= 8) {
-					sender.sendMessage(ChatColor.GRAY + "… "
-						+ (result.messages.size() - shown)
-						+ " more (see console)");
+					Texts.send(sender, "pack.more", Arg.text("count", result.messages.size() - shown));
 					break;
 				}
-				sender.sendMessage(ChatColor.GRAY + line);
+				Texts.send(sender, "pack.detail", Arg.text("line", line));
 				shown++;
 			}
 		});
 		if (!started) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.YELLOW + "Pack pull already running.");
+			Texts.send(sender, "pack.busy");
 		}
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean handlePackSync(CommandSender sender) {
 		if (!Permissions.isAdmin(sender)) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "You do not have access to this command");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
 
 		ArmourShop plugin = JavaPlugin.getPlugin(ArmourShop.class);
-		sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-			+ ChatColor.YELLOW + "Pruning pending-reload to written skins that are still approved…");
+		Texts.send(sender, "pack.sync-start");
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
 			DeferredIaReloadService.SyncResult sync =
 				plugin.getDeferredIaReloadService().pruneQueueToApproved(plugin.getLogger());
 			Bukkit.getScheduler().runTask(plugin, () -> {
 				if (!sync.ok) {
-					sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-						+ ChatColor.RED + "Pack sync failed: "
-						+ (sync.error != null ? sync.error : "unknown error"));
+					Texts.send(sender, "pack.sync-failed", Texts.reason(sync.error));
 					return;
 				}
-				sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-					+ ChatColor.YELLOW + "Pending-reload pruned: "
-					+ sync.before + " → " + sync.after
-					+ " written id(s) still approved. New approvals are not queued."
-					+ " Use /armourshop pack pull to write them.");
+				Texts.send(sender, "pack.sync-done", Arg.text("before", sync.before), Arg.text("after", sync.after));
 			});
 		});
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean handleCatalogSync(CommandSender sender) {
 		if (!Permissions.isAdmin(sender)) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "You do not have access to this command");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
 		ArmourShop plugin = JavaPlugin.getPlugin(ArmourShop.class);
-		sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-			+ ChatColor.YELLOW + "Syncing catalog to ProvinceSystem…");
+		Texts.send(sender, "catalog.start");
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
 			ProvinceSystemClient.CatalogPushResult result = CatalogSyncService.pushNow();
 			Bukkit.getScheduler().runTask(plugin, () -> {
 				if (result.ok) {
-					sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-						+ ChatColor.YELLOW + "Catalog synced: categories="
-						+ result.categories
-						+ " skin_sets=" + result.skinSets
-						+ " scrolls=" + result.scrolls);
+					Texts.send(sender, "catalog.done", Arg.text("categories", result.categories),
+						Arg.text("skins", result.skinSets), Arg.text("scrolls", result.scrolls));
 				} else {
-					sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-						+ ChatColor.RED + "Catalog sync failed: " + result.error);
+					Texts.send(sender, "catalog.failed", Texts.reason(result.error));
 				}
 			});
 		});
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean handleListTokens(CommandSender sender) {
 		if (!Permissions.isAdmin(sender)) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "You do not have access to this command");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
 
 		ArmourShop plugin = JavaPlugin.getPlugin(ArmourShop.class);
-		sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-			+ ChatColor.YELLOW + "Fetching active tokens…");
+		Texts.send(sender, "token.start");
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
 			ProvinceSystemClient.ActiveCodesResult result =
 				ProvinceSystemClient.listActiveCodes();
 			Bukkit.getScheduler().runTask(plugin, () -> {
 				if (!result.ok) {
-					sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-						+ ChatColor.RED
-						+ (result.error != null ? result.error : "Could not list tokens."));
+					Texts.send(sender, failure(result.error, "token.not-listed"));
 					return;
 				}
 				if (result.codes.isEmpty()) {
-					sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-						+ ChatColor.YELLOW + "No active unused tokens.");
+					Texts.send(sender, "token.none-active");
 					return;
 				}
-				sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-					+ ChatColor.YELLOW + "Active tokens (" + result.codes.size() + "):");
+				Texts.send(sender, "token.active", Arg.text("count", result.codes.size()));
 				for (ProvinceSystemClient.ActiveCode entry : result.codes) {
-					String owner = ownerLabel(entry);
-					if (sender instanceof Player) {
-						ChatMessages.sendTokenListLine((Player) sender, entry.code, owner);
-					} else {
-						sender.sendMessage(ChatColor.AQUA + entry.code
-							+ ChatColor.GRAY + " - "
-							+ ChatColor.YELLOW + owner);
-					}
+					ChatMessages.sendTokenListLine(sender, entry.code, ownerLabel(entry));
 				}
 			});
 		});
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean handleTokenDelete(CommandSender sender, String codeArg) {
 		if (!Permissions.isAdmin(sender)) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "You do not have access to this command");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
 
@@ -525,8 +457,7 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 			code = code.substring(1, code.length() - 1).trim();
 		}
 		if (code.isEmpty()) {
-			sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-				+ ChatColor.RED + "Usage: /armourshop token delete <code>");
+			Texts.send(sender, "command.token-delete");
 			return true;
 		}
 
@@ -537,18 +468,19 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 				ProvinceSystemClient.revokeCode(toRevoke);
 			Bukkit.getScheduler().runTask(plugin, () -> {
 				if (!result.ok) {
-					sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-						+ ChatColor.RED
-						+ (result.error != null ? result.error : "Could not delete token."));
+					Texts.send(sender, failure(result.error, "token.not-deleted"));
 					return;
 				}
 				ActiveTokenCodeCache.invalidate();
-				sender.sendMessage(ChatColor.GREEN + "[ArmourShop] "
-					+ ChatColor.YELLOW + "Deleted token "
-					+ ChatColor.AQUA + toRevoke);
+				Texts.send(sender, "token.deleted", Arg.text("code", toRevoke));
 			});
 		});
 		return true;
+	}
+
+	/** The reason the website gave, or this text when it gave none. */
+	private static Texts.Reply failure(String error, String key) {
+		return error != null ? new Texts.Reply("token.failed", Arg.text("reason", error)) : new Texts.Reply(key);
 	}
 
 	private static String ownerLabel(ProvinceSystemClient.ActiveCode entry) {

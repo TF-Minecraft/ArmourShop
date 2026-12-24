@@ -15,6 +15,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import net.tfminecraft.armourshop.ArmourShop;
+import net.tfminecraft.armourshop.Texts;
+import net.tfminecraft.armourshop.Texts.Reply;
+import net.tfminecraft.tlibs.feedback.Arg;
 import net.tfminecraft.armourshop.api.ProvinceSystemClient.ApprovedSubmission;
 
 /**
@@ -240,19 +243,16 @@ public final class PackPullRunner {
 			return new PullResult(false, true, error);
 		}
 
-		public String summaryLine() {
+		public Reply summary() {
 			if (busy) {
-				return "Pack pull already running.";
+				return new Reply("pack.busy");
 			}
 			if (failed) {
-				return "Pack pull failed: " + (error != null ? error : "unknown");
+				return new Reply("pack.failed", Texts.reason(error));
 			}
-			return "Pack pull done: wrote=" + written
-				+ " skipped=" + skipped
-				+ " failed=" + failedCount
-				+ " shop=" + shopOk + "/" + (shopOk + shopFail)
-				+ " lp=" + lpOk + "/" + (lpOk + lpFail)
-				+ " queued=" + queued;
+			return new Reply("pack.done", Arg.text("written", written), Arg.text("skipped", skipped),
+				Arg.text("failed", failedCount), Arg.text("shop", shopOk + "/" + (shopOk + shopFail)),
+				Arg.text("lp", lpOk + "/" + (lpOk + lpFail)), Arg.text("queued", queued));
 		}
 	}
 }

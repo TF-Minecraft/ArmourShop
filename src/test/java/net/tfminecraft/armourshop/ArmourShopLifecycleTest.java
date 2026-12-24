@@ -10,10 +10,12 @@ import net.tfminecraft.armourshop.pack.apply.PackPullScheduler;
 import net.tfminecraft.armourshop.pack.catalog.CatalogSyncService;
 import net.tfminecraft.armourshop.pack.delete.DeletableSubmissionCache;
 import net.tfminecraft.armourshop.pack.reload.*;
+import net.tfminecraft.tlibs.feedback.MessageType;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.*;
 import org.mockbukkit.mockbukkit.MockBukkit;
 
+@org.junit.jupiter.api.extension.ExtendWith(Said.class)
 class ArmourShopLifecycleTest {
     ArmourShop previous;
     @BeforeEach void setup(){previous=ArmourShop.plugin;MockBukkit.mock();}
@@ -28,12 +30,26 @@ class ArmourShopLifecycleTest {
             for(String file:List.of("config.yml","categories.yml","base-sets.yml","permission-groups.yml"))assertTrue(Files.exists(plugin.getDataFolder().toPath().resolve(file)));
             Path categoryDir=plugin.getDataFolder().toPath().resolve("Categories");Files.createDirectory(categoryDir.resolve("nested"));Path skin=Files.writeString(categoryDir.resolve("staff.yml"),"test: true\n");
             plugin.createFolders();plugin.createConfigs();plugin.reload();verify(skins.constructed().getFirst()).load(skin.toFile());
-            Player player=mock(Player.class);plugin.reloadMessage(player);verify(player,times(2)).sendMessage(anyString());
+            Path texts=plugin.getDataFolder().toPath().resolve("messages.yml");assertTrue(Files.exists(texts.resolveSibling("messages-default.yml")));
+            Player player=mock(Player.class);plugin.reloadMessage(player);assertEquals(List.of("Reloading...","Settings reloaded."),Said.to(player));
+            Files.writeString(texts,"skin: {gone: 'x'}\n");plugin.reloadMessage(player);assertEquals("messages.yml has mistakes: 1. See /tlibs messages check.",Said.to(player).getLast());assertEquals(5,Said.to(player).size());
+            for(var one:Said.sent().all())assertEquals(MessageType.STAFF,one.message().type());
             verify(plugin.getPendingReloadQueue(),times(1)).load();
             plugin.onDisable();verify(schedulers.constructed().getFirst()).stop();
             try(var paths=Files.walk(plugin.getDataFolder().toPath())){for(Path path:paths.sorted(Comparator.reverseOrder()).toList())Files.delete(path);}
-            plugin.onEnable();assertTrue(Files.isDirectory(categoryDir));
+            Files.createDirectories(texts);// messages.yml cannot be read or written: the rest still starts
+            plugin.onEnable();assertTrue(Files.isDirectory(categoryDir));assertTrue(Files.exists(plugin.getDataFolder().toPath().resolve("config.yml")));assertFalse(Texts.problems().isEmpty());
+            verify(schedulers.constructed().getLast()).start();
             MockBukkit.getMock().getPluginManager().disablePlugin(plugin);
+        }
+    }
+    @Test void aStartThatFailsWritesNothingAndReportsNothingToTheWebsite()throws Exception{
+        try(var config=mockConstruction(ConfigLoader.class,(loader,c)->doThrow(new IllegalStateException("bad config")).when(loader).load(any()));var schedulers=mockConstruction(PackPullScheduler.class);
+            var queues=mockConstruction(PendingReloadQueue.class);var reloads=mockConstruction(DeferredIaReloadService.class);var catalog=mockStatic(CatalogSyncService.class)){
+            assertThrows(RuntimeException.class,()->MockBukkit.load(ArmourShop.class));ArmourShop plugin=ArmourShop.plugin;
+            Path pending=Files.writeString(plugin.getDataFolder().toPath().resolve("pending-reload.yml"),"pending: [a]\n");
+            plugin.onDisable();assertEquals("pending: [a]\n",Files.readString(pending));
+            assertTrue(schedulers.constructed().isEmpty());assertTrue(queues.constructed().isEmpty());assertTrue(reloads.constructed().isEmpty());catalog.verifyNoInteractions();
         }
     }
     @Test void disableBeforeEnableIsSafe(){ArmourShop uninitialized=mock(ArmourShop.class);doCallRealMethod().when(uninitialized).onDisable();uninitialized.onDisable();}

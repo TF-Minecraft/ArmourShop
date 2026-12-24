@@ -1,5 +1,6 @@
 package net.tfminecraft.armourshop;
 
+import org.bukkit.command.CommandSender;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -22,6 +23,7 @@ import org.bukkit.plugin.*;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+@org.junit.jupiter.api.extension.ExtendWith(Said.class)
 class RuntimeServicesTest {
     public static class Reply {public boolean ok;public Object body,error;public byte[] data;}
     @Test void gatewayTranslatesResponsesAndTransportFailures(){
@@ -66,13 +68,24 @@ class RuntimeServicesTest {
         }
     }
     boolean change(boolean grant,UUID uuid,String slug,Logger logger){return grant?LuckPermsGrant.grantSubmission(uuid,slug,logger):LuckPermsGrant.revokeSubmission(uuid,slug,logger);}
+    /** The one part of the last message that can be clicked. */
+    private static Component clickable(){
+        List<Component> found=new ArrayList<>();collect(Said.sent().all().getLast().message().component(),found);
+        assertEquals(1,found.size());return found.getFirst();
+    }
+    private static void collect(Component text,List<Component> found){if(text.clickEvent()!=null)found.add(text);text.children().forEach(child->collect(child,found));}
     @Test void chatMessagesProvideCopyAndDeleteActionsWithoutEmptyCodes(){
-        Player p=mock(Player.class);ChatMessages.info(p,"info");ChatMessages.error(p,"error");verify(p).sendMessage(ChatMessages.PREFIX+"info");verify(p).sendMessage(ChatMessages.PREFIX+"§cerror");
-        ChatMessages.sendCopyableCode(p,null,null);ChatMessages.sendCopyableCode(p,"","");ChatMessages.sendCopyableCode(p,"intro","ABC");verify(p).sendMessage(ChatMessages.PREFIX+"intro");
-        ArgumentCaptor<Component> components=ArgumentCaptor.forClass(Component.class);verify(p).sendMessage(components.capture());Component code=components.getValue().children().get(1);assertEquals(ClickEvent.copyToClipboard("ABC"),code.clickEvent());
-        clearInvocations(p);ChatMessages.sendTokenListLine(p,null,"owner");ChatMessages.sendTokenListLine(p,"","owner");verifyNoInteractions(p);
-        for(String owner:Arrays.asList(null," ","  Ada  "))ChatMessages.sendTokenListLine(p,"ABC",owner);
-        verify(p,times(3)).sendMessage(components.capture());Component delete=components.getValue().children().get(4);assertEquals(ClickEvent.runCommand("/armourshop token delete ABC"),delete.clickEvent());
+        Player p=mock(Player.class);CommandSender console=mock(CommandSender.class);
+        for(String empty:Arrays.asList(null,"")){ChatMessages.sendCopyableCode(p,empty);ChatMessages.sendTokenListLine(p,empty,"owner");}
+        assertEquals(List.of(),Said.to(p));
+        ChatMessages.sendCopyableCode(p,"<red>AB");assertEquals("Code: <red>AB (click to copy)",Said.next(p));
+        Component copy=clickable();assertEquals(ClickEvent.copyToClipboard("<red>AB"),copy.clickEvent());assertEquals("Click to copy",Said.plain((Component)copy.hoverEvent().value()));
+        for(String owner:Arrays.asList(null," ","  <red>Ada  ")){
+            ChatMessages.sendTokenListLine(p,"A<b>C",owner);assertEquals("A<b>C - "+(owner==null||owner.isBlank()?"?":"<red>Ada")+" [Delete]",Said.next(p));
+            Component delete=clickable();assertEquals("[Delete]",Said.plain(delete));assertEquals(ClickEvent.runCommand("/armourshop token delete A<b>C"),delete.clickEvent());
+            assertEquals("Click to delete",Said.plain((Component)delete.hoverEvent().value()));
+        }
+        ChatMessages.sendTokenListLine(console,"ABC","Ada");assertEquals(List.of("ABC - Ada "),Said.to(console));
         assertNotNull(new Cache());assertNotNull(new Permissions());
     }
 }

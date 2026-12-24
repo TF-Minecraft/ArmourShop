@@ -12,6 +12,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import net.tfminecraft.armourshop.ArmourShop;
+import net.tfminecraft.armourshop.Texts;
+import net.tfminecraft.armourshop.Texts.Reply;
+import net.tfminecraft.tlibs.feedback.Arg;
 import net.tfminecraft.armourshop.Cache;
 import net.tfminecraft.armourshop.api.ProvinceSystemClient;
 import net.tfminecraft.armourshop.api.ProvinceSystemClient.PluginSubmission;
@@ -25,21 +28,21 @@ public final class SubmissionDeleteRunner {
 
 	private SubmissionDeleteRunner() {}
 
-	public static String run(String submissionId) {
+	public static Reply run(String submissionId) {
 		Logger log = JavaPlugin.getPlugin(ArmourShop.class).getLogger();
 		String id = submissionId == null ? "" : submissionId.trim();
 		if (id.isEmpty()) {
-			return "Submission id is required.";
+			return new Reply("delete.submission-id-needed");
 		}
 
 		PluginSubmissionResult fetched = ProvinceSystemClient.getSubmission(id);
 		if (!fetched.ok || fetched.submission == null) {
-			return fetched.error != null ? fetched.error : "Could not load submission.";
+			return fetched.error != null ? new Reply("delete.failed", Arg.text("reason", fetched.error))
+				: new Reply("delete.submission-not-loaded");
 		}
 		PluginSubmission sub = fetched.submission;
 		if (sub.staff) {
-			return "That id is a staff skin. Use /armourshop skin delete "
-				+ id + " instead.";
+			return new Reply("delete.is-staff", Arg.text("id", id));
 		}
 
 		String contents = Cache.iaContentsPath;
@@ -82,8 +85,7 @@ public final class SubmissionDeleteRunner {
 
 		SimpleResult deleted = ProvinceSystemClient.revokeSubmission(id);
 		if (!deleted.ok) {
-			return "Local cleanup done but API delete failed: "
-				+ (deleted.error != null ? deleted.error : "unknown");
+			return new Reply("delete.website-failed", Texts.reason(deleted.error));
 		}
 
 		ArmourShop plugin = JavaPlugin.getPlugin(ArmourShop.class);
@@ -97,6 +99,6 @@ public final class SubmissionDeleteRunner {
 		String label = sub.displayName != null && !sub.displayName.isBlank()
 			? sub.displayName
 			: sub.slug;
-		return "Deleted submission " + id + " (" + label + "). Shop/pack cleared; IA refresh queued.";
+		return new Reply("delete.submission-done", Arg.text("id", id), Arg.text("name", label));
 	}
 }

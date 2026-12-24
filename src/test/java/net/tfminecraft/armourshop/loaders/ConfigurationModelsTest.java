@@ -252,7 +252,7 @@ class ConfigurationModelsTest {
               permission: skins.tools
             """));
         assertEquals(2, CategoryLoader.get().size()); SkinCategory category = CategoryLoader.getByString("TOOLS");
-        assertSame(category, CategoryLoader.getByName("tools")); assertNull(CategoryLoader.getByString("missing")); assertNull(CategoryLoader.getByName("missing"));
+        assertNull(CategoryLoader.getByString("missing"));
         assertEquals("tools", category.getId()); assertEquals("v.IRON_PICKAXE", category.getItem()); assertTrue(category.isItem());
         assertTrue(category.hasPermission()); assertEquals("skins.tools", category.getPermission());
         assertFalse(CategoryLoader.getByString("armor").hasPermission()); assertFalse(CategoryLoader.getByString("armor").isItem());

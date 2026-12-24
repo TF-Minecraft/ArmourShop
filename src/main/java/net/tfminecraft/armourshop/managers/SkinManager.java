@@ -22,6 +22,7 @@ import net.tfminecraft.tlibs.TLibs;
 import net.tfminecraft.tlibs.objects.api.ItemAPI;
 import net.tfminecraft.tlibs.objects.api.subapi.ArmorMerger;
 import net.tfminecraft.armourshop.ArmourShop;
+import net.tfminecraft.armourshop.Texts;
 import net.tfminecraft.armourshop.enums.ArmorType;
 import net.tfminecraft.armourshop.holder.ASInventoryHolder;
 import net.tfminecraft.armourshop.holder.ResetHolder;
@@ -33,83 +34,66 @@ import net.tfminecraft.armourshop.objects.SkinSet;
 public class SkinManager implements Listener{
 	InventoryManager inv = new InventoryManager();
 	ResetMenu resetMenu = new ResetMenu();
-	private boolean isCategoryInventory(String name) {
-		for(SkinCategory c : CategoryLoader.get()) {
-			if(c.getName().equalsIgnoreCase(name)) return true;
-		}
-		return false;
-	}
-	
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	@EventHandler
 	public void invenClick(InventoryClickEvent e) {
-		if(!(e.getView().getTopInventory().getHolder() instanceof ASInventoryHolder)) return;
+		if(!(e.getView().getTopInventory().getHolder() instanceof ASInventoryHolder holder)) return;
 		e.setCancelled(true);
 		if(e.getClickedInventory() != e.getView().getTopInventory()) return;
 		if(e.getCurrentItem() == null) return;
 		Player p = (Player) e.getWhoClicked();
-		ASInventoryHolder holder = (ASInventoryHolder) e.getView().getTopInventory().getHolder();
-		if(holder instanceof ResetHolder reset) {
-			resetMenu.click(p, reset, e.getSlot());
+		switch(holder.getMenu()) {
+			case RESET -> resetMenu.click(p, (ResetHolder) holder, e.getSlot());
+			case TYPE -> clickType(p, e.getSlot());
+			case CATEGORIES -> clickCategory(p, holder, e.getSlot(), e.getCurrentItem());
+			case SKINS -> clickSkin(p, holder, e.getSlot(), e.getCurrentItem());
+		}
+	}
+
+	private void clickType(Player p, int slot) {
+		if(slot == InventoryManager.RESET_SLOT) resetMenu.open(p);
+		else inv.categoryView(p, slot == 1);
+		playClick(p);
+	}
+
+	private void clickCategory(Player p, ASInventoryHolder holder, int slot, ItemStack item) {
+		if(slot == 53) {
+			inv.typeView(p);
+			playClick(p);
 			return;
 		}
-		if(e.getView().getTitle().equalsIgnoreCase("\u00A77Armourshop Categories")) {
-			e.setCancelled(true);
-			if(e.getSlot() == 53) {
-				inv.typeView(p);
-				p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
-				return;
-			}
-			ItemStack item = e.getCurrentItem();
-			SkinCategory c = CategoryLoader.getByName(item.getItemMeta().getDisplayName());
-			if(c == null) return;
-			
-			inv.skinView(p, c, 0, holder.isItem());
-			p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
-		} else if(e.getView().getTitle().equalsIgnoreCase("\u00A77Armourshop Type")) {
-			e.setCancelled(true);
-			if(e.getSlot() == InventoryManager.RESET_SLOT) {
-				resetMenu.open(p);
-				p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
-				return;
-			}
-			boolean isItem = false;
-			if(e.getSlot() == 1) isItem = true;
-			inv.categoryView(p, isItem);
-			p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
-		} else if(isCategoryInventory(e.getView().getTitle())) {
-			SkinCategory c = CategoryLoader.getByName(e.getView().getTitle());
-			e.setCancelled(true);
-			ItemStack item = e.getCurrentItem();
-			ItemMeta m = item.getItemMeta();
-			if(item.getType().equals(Material.GRAY_STAINED_GLASS_PANE)) return;
-			if(e.getSlot() == 3) {			
-				NamespacedKey key = new NamespacedKey(ArmourShop.plugin, "page");
-				Integer page = m.getPersistentDataContainer().get(key, PersistentDataType.INTEGER);
-				if(page == null) return;
-				inv.skinView(p, c, page-1, holder.isItem());
-				p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
-			} else if(e.getSlot() == 5) {
-				NamespacedKey key = new NamespacedKey(ArmourShop.plugin, "page");
-				Integer page = m.getPersistentDataContainer().get(key, PersistentDataType.INTEGER);
-				if(page == null) return;
-				inv.skinView(p, c, page+1, holder.isItem());
-				p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
-			} else if(e.getSlot() == 4) {
-				inv.categoryView(p, holder.isItem());
-				p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
-			} else {
-				applySkin(p, item);
-			}
+		String id = item.getItemMeta().getPersistentDataContainer().get(InventoryManager.key("category"), PersistentDataType.STRING);
+		SkinCategory c = id == null ? null : CategoryLoader.getByString(id);
+		if(c == null) return;
+		inv.skinView(p, c, 0, holder.isItem());
+		playClick(p);
+	}
+
+	private void clickSkin(Player p, ASInventoryHolder holder, int slot, ItemStack item) {
+		SkinCategory c = CategoryLoader.getByString(holder.getCategory());
+		// A reload can take the category away while its menu is open.
+		if(c == null || item.getType().equals(Material.GRAY_STAINED_GLASS_PANE)) return;
+		if(slot == 3 || slot == 5) {
+			Integer page = item.getItemMeta().getPersistentDataContainer().get(InventoryManager.key("page"), PersistentDataType.INTEGER);
+			if(page == null) return;
+			inv.skinView(p, c, slot == 3 ? page-1 : page+1, holder.isItem());
+			playClick(p);
+		} else if(slot == 4) {
+			inv.categoryView(p, holder.isItem());
+			playClick(p);
+		} else {
+			applySkin(p, item);
 		}
+	}
+
+	private static void playClick(Player p) {
+		p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 1f, 1f);
 	}
 	
 	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
 	@SuppressWarnings("deprecation")
 	private void applySkin(Player p, ItemStack i) {
 		ItemMeta m = i.getItemMeta();
-		NamespacedKey key = new NamespacedKey(ArmourShop.plugin, "set");
+		NamespacedKey key = InventoryManager.key("set");
 		if(m.getPersistentDataContainer().get(key, PersistentDataType.STRING) == null) {
 			return;
 		}
@@ -129,7 +113,7 @@ public class SkinManager implements Listener{
 		if(set.hasScroll()) {
 			scroll = findScroll(p, set.getScroll());
 			if(scroll == null) {
-				p.sendMessage("\u00A7cYou need the right scroll for this.");
+				Texts.send(p, "skin.scroll-needed");
 				p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 				return;
 			}
@@ -171,7 +155,7 @@ public class SkinManager implements Listener{
 				return;
 			}
 		}
-		p.sendMessage("\u00A7cYou carry nothing this design can be applied to.");
+		Texts.send(p, "skin.nothing-fits");
 		p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 	}
 	

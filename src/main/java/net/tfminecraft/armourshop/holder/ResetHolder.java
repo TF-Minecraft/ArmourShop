@@ -11,7 +11,7 @@ public class ResetHolder extends ASInventoryHolder {
 	private final List<ItemStack> originals = new ArrayList<>();
 
 	public ResetHolder() {
-		super(false);
+		super(Menu.RESET, false);
 	}
 
 	public void add(int inventorySlot, ItemStack original) {

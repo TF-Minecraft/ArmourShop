@@ -1,5 +1,6 @@
 package net.tfminecraft.armourshop.pack.apply;
 
+import net.tfminecraft.armourshop.Said;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -66,9 +67,9 @@ class PackPullRunnerTest {
         assertFalse(PackPullRunner.run(true, completed::add)); assertFalse(PackPullRunner.run(false, null));
         assertEquals(1, workers.size()); assertTrue(completed.isEmpty());
         main.removeFirst().run(); assertTrue(completed.getFirst().busy);
-        assertEquals("Pack pull already running.", completed.getFirst().summaryLine());
+        assertEquals("Pack pull already running.", Said.text(completed.getFirst().summary()));
         finish(); assertFalse(PackPullRunner.isRunning()); assertEquals(2, completed.size());
-        assertEquals("Pack pull done: wrote=0 skipped=0 failed=0 shop=0/0 lp=0/0 queued=0", completed.getLast().summaryLine());
+        assertEquals("Pack pull done: wrote=0 skipped=0 failed=0 shop=0/0 lp=0/0 queued=0", Said.text(completed.getLast().summary()));
     }
 
     @Test void writesAndGrantsMustBothSucceedBeforeQueuing() throws Exception {
@@ -113,8 +114,8 @@ class PackPullRunnerTest {
         List<PackPullRunner.PullResult> completed = new ArrayList<>();
         assertTrue(PackPullRunner.run(false, completed::add)); finish();
         var result = completed.getFirst(); assertTrue(result.failed); assertFalse(result.busy); assertEquals("broken", result.error);
-        assertEquals("Pack pull failed: broken", result.summaryLine()); assertTrue(result.messages.isEmpty()); assertFalse(PackPullRunner.isRunning());
-        assertEquals("Pack pull failed: unknown", PackPullRunner.PullResult.failed(null).summaryLine());
+        assertEquals("Pack pull failed: broken", Said.text(result.summary())); assertTrue(result.messages.isEmpty()); assertFalse(PackPullRunner.isRunning());
+        assertEquals("Pack pull failed: unknown error", Said.text(PackPullRunner.PullResult.failed(null).summary()));
         assertTrue(PackPullRunner.run(false, null)); finish(); assertFalse(PackPullRunner.isRunning());
     }
 

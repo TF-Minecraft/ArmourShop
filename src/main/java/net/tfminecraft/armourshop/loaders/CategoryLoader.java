@@ -28,12 +28,6 @@ public class CategoryLoader implements LoaderInterface{
 		}
 		return null;
 	}
-	public static SkinCategory getByName(String id) {
-		for(SkinCategory o : oList) {
-			if(o.getName().equalsIgnoreCase(id)) return o;
-		}
-		return null;
-	}
 	public static SkinSet getByContainsSet(String id) {
 		for(SkinCategory o : oList) {
 			for(SkinSet s : o.getSets()) {

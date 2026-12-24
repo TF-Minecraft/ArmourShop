@@ -14,7 +14,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import io.lumine.mythic.lib.api.item.NBTItem;
+import net.kyori.adventure.text.Component;
 import net.tfminecraft.armourshop.ArmourShop;
+import net.tfminecraft.armourshop.Texts;
 import net.tfminecraft.armourshop.holder.ResetHolder;
 import net.tfminecraft.armourshop.loaders.BaseSetLoader;
 import net.tfminecraft.armourshop.objects.ArmorPiece;
@@ -26,11 +28,9 @@ public class ResetMenu {
 	static final int CAPACITY = 45;
 	static final int BACK = 49;
 
-	// Keep the existing legacy text representation used by the other shop menus.
-	@SuppressWarnings("deprecation")
 	public void open(Player player) {
 		ResetHolder holder = new ResetHolder();
-		Inventory menu = ArmourShop.plugin.getServer().createInventory(holder, 54, "\u00A77Armourshop Reset");
+		Inventory menu = ArmourShop.plugin.getServer().createInventory(holder, 54, Texts.title("menu.reset-title"));
 		ItemStack[] contents = player.getInventory().getContents();
 		Set<String> shop = shopPaths();
 		for (int slot = 0; slot < contents.length && holder.size() < CAPACITY; slot++) {
@@ -61,14 +61,14 @@ public class ResetMenu {
 		ItemStack current = player.getInventory().getItem(inventorySlot);
 		ItemStack reset = current != null && current.isSimilar(holder.original(slot)) ? SkinReset.of(current) : null;
 		if (reset == null) {
-			player.sendMessage("\u00A7cThat item has changed. Pick it again.");
+			Texts.send(player, "skin.changed");
 			player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
 			open(player);
 			return;
 		}
 		reset.setAmount(current.getAmount());
 		player.getInventory().setItem(inventorySlot, reset);
-		player.sendMessage("\u00A7aThe skin is off: it wears its own look again.");
+		Texts.send(player, "skin.reset");
 		player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
 		open(player);
 	}
@@ -97,24 +97,21 @@ public class ResetMenu {
 		return paths.contains(type) || paths.contains(type + "." + nbt.getString("MMOITEMS_ITEM_ID").toLowerCase(Locale.ROOT));
 	}
 
-	@SuppressWarnings("deprecation")
 	private static ItemStack icon(ItemStack item) {
 		ItemStack icon = item.clone();
 		ItemMeta meta = icon.getItemMeta();
-		List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-		lore.add("");
-		lore.add("\u00A7eClick to take the skin off");
-		meta.setLore(lore);
+		List<Component> lore = meta.hasLore() ? new ArrayList<>(meta.lore()) : new ArrayList<>();
+		lore.addAll(Texts.click("menu.take-off"));
+		meta.lore(lore);
 		icon.setItemMeta(meta);
 		return icon;
 	}
 
-	@SuppressWarnings("deprecation")
 	private static ItemStack nothing() {
 		ItemStack paper = new ItemStack(Material.PAPER);
 		ItemMeta meta = paper.getItemMeta();
-		meta.setDisplayName("\u00A77Nothing to reset");
-		meta.setLore(List.of("\u00A78None of your items wears a skin."));
+		meta.displayName(Texts.item("menu.nothing"));
+		meta.lore(Texts.lore("menu.nothing-lore"));
 		paper.setItemMeta(meta);
 		return paper;
 	}

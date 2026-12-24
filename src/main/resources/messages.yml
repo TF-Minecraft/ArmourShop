@@ -1,0 +1,224 @@
+# Every text ArmourShop shows to players and staff. Keys and placeholders in {braces} must stay.
+# A text set to "" is not shown, except the ones marked "always shown", which fall back to this file.
+# Names of categories and skins, and their colours, come from categories.yml and the Categories files.
+
+# Putting a skin on or taking it off. A menu is open, so all of these are in chat.
+skin:
+  scroll-needed:
+    type: error
+    sound: none
+    text: "You need the right scroll for this."
+  nothing-fits:
+    type: error
+    sound: none
+    text: "You carry nothing this design can be applied to."
+  reset:
+    type: success
+    text: "The skin is off: it wears its own look again."
+  changed:
+    type: error
+    sound: none
+    text: "That item has changed. Pick it again."
+
+book:
+  # Always shown.
+  failed:
+    type: error
+    sound: none
+    text: "An error occurred while editing your book. Please contact staff."
+
+# Titles, buttons and lines in the menus.
+menu:
+  shop: "Armourshop Type"
+  categories: "Armourshop Categories"
+  category: "{category}"
+  reset-title: "Armourshop Reset"
+  armour: "<header>Armour"
+  armour-lore: "Armour skins"
+  items: "<header>Items"
+  items-lore: "Item skins"
+  reset: "<header>Reset to Default"
+  reset-lore: |-
+    Take a skin off armour or an item
+    and give it its own look back.
+    Free; the skin's scroll is not returned.
+  # These two follow the shared words "Click to".
+  view: "view"
+  take-off: "take the skin off"
+  previous: "<accent>Previous"
+  set-count: "Armour sets: <val>{count}"
+  item-count: "Items: <val>{count}"
+  tier: "Tier: <val>{tier}"
+  scroll: "Scroll: <val>{scroll}"
+  nothing: "Nothing to reset"
+  nothing-lore: "<muted>None of your items wears a skin."
+
+# Command help. Anyone who types these gets it, so it has no plugin name.
+command:
+  usage:
+    type: usage
+    text: "Usage: <accent>{command} <sep>|</sep> {command} reload <sep>|</sep> {command} token delete <code> <sep>|</sep> {command} listtokens <sep>|</sep> {command} pack pull <sep>|</sep> {command} catalog sync <sep>|</sep> {command} submission delete <id> <sep>|</sep> {command} skin delete <id> <sep>|</sep> {command} model apply <category_id> <skin_id>"
+  token-create:
+    type: usage
+    text: "Use <accent>/token create skin</accent> instead."
+  token-delete:
+    type: usage
+    text: "Usage: <accent>/armourshop token delete <code>"
+  submission-delete:
+    type: usage
+    text: "Usage: <accent>/armourshop submission delete <id>"
+  skin-delete:
+    type: usage
+    text: "Usage: <accent>/armourshop skin delete <id>"
+  model-apply:
+    type: usage
+    text: "Usage: <accent>/armourshop model apply <category_id> <skin_id>"
+  # Stands in for {reason} when a failure came without one.
+  unknown-error: "unknown error"
+
+# Everything below is for staff.
+reload:
+  start:
+    type: staff
+    text: "Reloading..."
+  # Always shown.
+  problems:
+    type: staff
+    text: "<warning>messages.yml has mistakes: <val>{count}</val>. See <accent>/tlibs messages check</accent>."
+
+model:
+  empty-hand:
+    type: staff
+    text: "<error>Hold the item you want to skin."
+  unknown-category:
+    type: staff
+    text: "<error>Unknown category: <val>{category}"
+  unknown-skin:
+    type: staff
+    text: "<error>Unknown skin: <val>{skin}"
+  no-model:
+    type: staff
+    text: "<error>That skin has no model for this item. Pieces: <val>{pieces}"
+  no-pieces: "none"
+  failed:
+    type: staff
+    text: "<error>Could not apply that model."
+  applied:
+    type: staff
+    text: "Applied <val>{skin}</val> to the item in your hand."
+
+token:
+  start:
+    type: staff
+    text: "Fetching active tokens..."
+  none-active:
+    type: staff
+    text: "No active unused tokens."
+  active:
+    type: staff
+    text: "Active tokens (<val>{count}</val>):"
+  # One line for each token. {delete} is the button below, for players only.
+  entry:
+    type: list
+    text: "<val>{code}</val><sep> - </sep><accent>{owner}</accent> {delete}"
+  delete-button: "<error>[Delete]"
+  delete-hover: "Click to delete"
+  # A code to click. No command sends it at the moment.
+  copy:
+    type: list
+    text: "Code: <val>{code}</val> <muted>(click to copy)"
+  copy-hover: "Click to copy"
+  deleted:
+    type: staff
+    text: "Deleted token <val>{code}</val>."
+  failed:
+    type: staff
+    text: "<error>{reason}"
+  not-listed:
+    type: staff
+    text: "<error>Could not list tokens."
+  not-deleted:
+    type: staff
+    text: "<error>Could not delete token."
+
+delete:
+  skin-start:
+    type: staff
+    text: "Deleting staff skin..."
+  submission-start:
+    type: staff
+    text: "Deleting submission..."
+  skin-id-needed:
+    type: staff
+    text: "<error>Skin id is required."
+  submission-id-needed:
+    type: staff
+    text: "<error>Submission id is required."
+  skin-not-loaded:
+    type: staff
+    text: "<error>Could not load skin."
+  submission-not-loaded:
+    type: staff
+    text: "<error>Could not load submission."
+  not-staff:
+    type: staff
+    text: "<error>That id is a player submission. Use <accent>/armourshop submission delete {id}</accent> instead."
+  is-staff:
+    type: staff
+    text: "<error>That id is a staff skin. Use <accent>/armourshop skin delete {id}</accent> instead."
+  no-category:
+    type: staff
+    text: "<error>Staff skin <val>{id}</val> is missing its category, so its shop entry cannot be removed."
+  failed:
+    type: staff
+    text: "<error>{reason}"
+  # Always shown.
+  website-failed:
+    type: staff
+    text: "<error>Local cleanup done, but deleting it on the website failed: <val>{reason}"
+  skin-done:
+    type: staff
+    text: "Deleted staff skin <val>{id}</val> (<val>{name}</val>). Shop and pack cleared; IA refresh queued."
+  submission-done:
+    type: staff
+    text: "Deleted submission <val>{id}</val> (<val>{name}</val>). Shop and pack cleared; IA refresh queued."
+
+pack:
+  start:
+    type: staff
+    text: "Pulling approved skins..."
+  busy:
+    type: staff
+    text: "Pack pull already running."
+  failed:
+    type: staff
+    text: "<error>Pack pull failed: <val>{reason}"
+  done:
+    type: staff
+    text: "Pack pull done: wrote=<val>{written}</val> skipped=<val>{skipped}</val> failed=<val>{failed}</val> shop=<val>{shop}</val> lp=<val>{lp}</val> queued=<val>{queued}"
+  detail:
+    type: list
+    text: "{line}"
+  more:
+    type: list
+    text: "... <val>{count}</val> more (see console)"
+  sync-start:
+    type: staff
+    text: "Checking which written skins waiting for a reload are still approved..."
+  sync-failed:
+    type: staff
+    text: "<error>Pack sync failed: <val>{reason}"
+  sync-done:
+    type: staff
+    text: "Written skins waiting for a reload and still approved: <val>{after}</val> of <val>{before}</val>. New approvals are not queued. Use <accent>/armourshop pack pull</accent> to write them."
+
+catalog:
+  start:
+    type: staff
+    text: "Syncing the catalog to the website..."
+  done:
+    type: staff
+    text: "Catalog synced: categories=<val>{categories}</val> skin_sets=<val>{skins}</val> scrolls=<val>{scrolls}"
+  failed:
+    type: staff
+    text: "<error>Catalog sync failed: <val>{reason}"
