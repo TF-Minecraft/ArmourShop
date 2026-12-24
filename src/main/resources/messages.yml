@@ -196,9 +196,34 @@ pack:
   done:
     type: staff
     text: "Pack pull done: wrote=<val>{written}</val> skipped=<val>{skipped}</val> failed=<val>{failed}</val> shop=<val>{shop}</val> lp=<val>{lp}</val> queued=<val>{queued}"
-  detail:
+  # What happened to each skin, below the line above. The log keeps its own wording.
+  no-path:
     type: list
-    text: "{line}"
+    text: "pack-apply.ia-contents-path is not set in config.yml"
+  list-failed:
+    type: list
+    text: "list approved failed: {reason}"
+  none-waiting:
+    type: list
+    text: "No approved submissions pending apply."
+  wrote-set:
+    type: list
+    text: "wrote armor_set id={id} tiers={tiers} uuid={uuid}"
+  wrote:
+    type: list
+    text: "wrote {kind} slug={slug} base_set={set} uuid={uuid} id={id}"
+  write-failed:
+    type: list
+    text: "fail {id} ({kind}): {reason}"
+  shop-failed:
+    type: list
+    text: "shop fail {slug}: {reason}"
+  permission-failed:
+    type: list
+    text: "lp fail {slug}"
+  bad-uuid:
+    type: list
+    text: "lp fail {slug}: invalid uuid"
   more:
     type: list
     text: "... <val>{count}</val> more (see console)"

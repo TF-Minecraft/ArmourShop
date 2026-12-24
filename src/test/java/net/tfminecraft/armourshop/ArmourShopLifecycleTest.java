@@ -47,8 +47,11 @@ class ArmourShopLifecycleTest {
         try(var config=mockConstruction(ConfigLoader.class,(loader,c)->doThrow(new IllegalStateException("bad config")).when(loader).load(any()));var schedulers=mockConstruction(PackPullScheduler.class);
             var queues=mockConstruction(PendingReloadQueue.class);var reloads=mockConstruction(DeferredIaReloadService.class);var catalog=mockStatic(CatalogSyncService.class)){
             assertThrows(RuntimeException.class,()->MockBukkit.load(ArmourShop.class));ArmourShop plugin=ArmourShop.plugin;
-            Path pending=Files.writeString(plugin.getDataFolder().toPath().resolve("pending-reload.yml"),"pending: [a]\n");
-            plugin.onDisable();assertEquals("pending: [a]\n",Files.readString(pending));
+            // Again with files of its own: all of them stay as they are.
+            Path folder=plugin.getDataFolder().toPath();List<String> files=List.of("pending-reload.yml","categories.yml","config.yml","base-sets.yml","permission-groups.yml","messages.yml","Categories/own.yml");
+            for(String file:files)Files.writeString(folder.resolve(file),"own: "+file+"\n");
+            assertThrows(IllegalStateException.class,plugin::onEnable);plugin.onDisable();
+            for(String file:files)assertEquals("own: "+file+"\n",Files.readString(folder.resolve(file)));
             assertTrue(schedulers.constructed().isEmpty());assertTrue(queues.constructed().isEmpty());assertTrue(reloads.constructed().isEmpty());catalog.verifyNoInteractions();
         }
     }

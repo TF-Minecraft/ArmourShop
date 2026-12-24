@@ -359,12 +359,12 @@ public class CommandManager implements Listener, CommandExecutor, TabCompleter {
 				return;
 			}
 			int shown = 0;
-			for (String line : result.messages) {
+			for (Texts.Reply line : result.messages) {
 				if (shown >= 8) {
 					Texts.send(sender, "pack.more", Arg.text("count", result.messages.size() - shown));
 					break;
 				}
-				Texts.send(sender, "pack.detail", Arg.text("line", line));
+				Texts.send(sender, line);
 				shown++;
 			}
 		});

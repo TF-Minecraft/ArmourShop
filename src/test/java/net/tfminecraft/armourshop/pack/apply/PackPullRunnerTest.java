@@ -1,6 +1,7 @@
 package net.tfminecraft.armourshop.pack.apply;
 
 import net.tfminecraft.armourshop.Said;
+import net.tfminecraft.armourshop.Texts;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -83,7 +84,7 @@ class PackPullRunnerTest {
         var missingId = sub(null, null, true);
         var blankId = sub(" ", null, true);
         var submissions = List.of(player, staff, shopFailed, invalidUuid, missingUuid, blankUuid, denied, missingId, blankId);
-        apply.when(() -> PackApplyService.pullAndWrite(log)).thenReturn(new PackApplyService.ApplySummary(9, 2, 1, List.of("pack detail"), submissions));
+        apply.when(() -> PackApplyService.pullAndWrite(log)).thenReturn(new PackApplyService.ApplySummary(9, 2, 1, List.of(new Texts.Reply("pack.none-waiting")), submissions));
         shop.when(() -> ShopSubmissionWriter.write(shopFailed, log)).thenThrow(new IOException("disk full"));
         grants.when(() -> LuckPermsGrant.grantSubmission(eq(OWNER), anyString(), eq(log))).thenAnswer(i -> !"denied".equals(i.getArgument(1)));
         var reload = mock(DeferredIaReloadService.class); var queue = new PendingReloadQueue(plugin);
@@ -96,8 +97,8 @@ class PackPullRunnerTest {
         var result = completed.getFirst(); assertFalse(result.failed); assertNull(result.error);
         assertEquals(9, result.written); assertEquals(2, result.skipped); assertEquals(1, result.failedCount);
         assertEquals(8, result.shopOk); assertEquals(1, result.shopFail); assertEquals(2, result.lpOk); assertEquals(4, result.lpFail); assertEquals(2, result.queued);
-        assertTrue(result.messages.contains("shop fail shop_failed: disk full")); assertTrue(result.messages.contains("lp fail invalid: invalid uuid"));
-        assertTrue(result.messages.contains("lp fail denied")); assertEquals("pack detail", result.messages.getFirst());
+        List<String> said = result.messages.stream().map(Said::text).toList(); assertTrue(said.contains("shop fail shop_failed: disk full")); assertTrue(said.contains("lp fail invalid: invalid uuid"));
+        assertTrue(said.contains("lp fail denied")); assertEquals("No approved submissions pending apply.", said.getFirst());
         assertFalse(PackPullRunner.isRunning());
     }
 

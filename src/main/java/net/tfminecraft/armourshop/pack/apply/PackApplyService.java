@@ -33,10 +33,13 @@ import java.util.Set;
 import java.util.logging.Logger;
 
 import net.tfminecraft.armourshop.Cache;
+import net.tfminecraft.armourshop.Texts;
+import net.tfminecraft.armourshop.Texts.Reply;
 import net.tfminecraft.armourshop.api.ProvinceSystemClient;
 import net.tfminecraft.armourshop.api.ProvinceSystemClient.ApprovedSubmission;
 import net.tfminecraft.armourshop.api.ProvinceSystemClient.DownloadResult;
 import net.tfminecraft.armourshop.api.ProvinceSystemClient.ListResult;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 /**
  * Pull approved submissions and write IA pack files.
@@ -56,7 +59,8 @@ public final class PackApplyService {
 		public final int written;
 		public final int skipped;
 		public final int failed;
-		public final List<String> messages;
+		/** For staff. The log gets its own lines. */
+		public final List<Reply> messages;
 		/** Submissions that successfully wrote pack files (for shop/LP on main thread). */
 		public final List<ApprovedSubmission> writtenSubmissions;
 
@@ -64,7 +68,7 @@ public final class PackApplyService {
 			int written,
 			int skipped,
 			int failed,
-			List<String> messages,
+			List<Reply> messages,
 			List<ApprovedSubmission> writtenSubmissions
 		) {
 			this.written = written;
@@ -77,12 +81,17 @@ public final class PackApplyService {
 		}
 	}
 
+	/** The website may leave a field out. */
+	private static Arg text(String name, Object value) {
+		return Arg.text(name, String.valueOf(value));
+	}
+
 	public static ApplySummary pullAndWrite(Logger log) {
-		List<String> messages = new ArrayList<>();
+		List<Reply> messages = new ArrayList<>();
 		String contents = Cache.iaContentsPath;
 		if (contents == null || contents.isBlank()) {
 			String msg = "pack-apply.ia-contents-path is not set in config.yml";
-			messages.add(msg);
+			messages.add(new Reply("pack.no-path"));
 			if (log != null) {
 				log.warning("[pack] " + msg);
 			}
@@ -93,7 +102,7 @@ public final class PackApplyService {
 		ListResult list = ProvinceSystemClient.listApproved();
 		if (!list.ok) {
 			String msg = "list approved failed: " + list.error;
-			messages.add(msg);
+			messages.add(new Reply("pack.list-failed", Texts.reason(list.error)));
 			if (log != null) {
 				log.warning("[pack] " + msg);
 			}
@@ -106,7 +115,7 @@ public final class PackApplyService {
 		List<ApprovedSubmission> writtenSubs = new ArrayList<>();
 
 		if (list.submissions.isEmpty()) {
-			messages.add("No approved submissions pending apply.");
+			messages.add(new Reply("pack.none-waiting"));
 			if (log != null) {
 				log.info("[pack] No approved submissions pending apply.");
 			}
@@ -128,7 +137,7 @@ public final class PackApplyService {
 					String msg = "wrote armor_set id=" + sub.id
 						+ " tiers=" + tiers
 						+ " uuid=" + sub.playerUuid;
-					messages.add(msg);
+					messages.add(new Reply("pack.wrote-set", text("id", sub.id), text("tiers", tiers), text("uuid", sub.playerUuid)));
 					if (log != null) {
 						log.info("[pack] " + msg);
 					}
@@ -142,7 +151,8 @@ public final class PackApplyService {
 						+ " base_set=" + sub.baseSet
 						+ " uuid=" + sub.playerUuid
 						+ " id=" + sub.id;
-					messages.add(msg);
+					messages.add(new Reply("pack.wrote", text("kind", kind), text("slug", sub.slug), text("set", sub.baseSet),
+						text("uuid", sub.playerUuid), text("id", sub.id)));
 					if (log != null) {
 						log.info("[pack] " + msg);
 					}
@@ -150,7 +160,7 @@ public final class PackApplyService {
 			} catch (Exception e) {
 				failed++;
 				String msg = "fail " + sub.id + " (" + kind + "): " + e.getMessage();
-				messages.add(msg);
+				messages.add(new Reply("pack.write-failed", text("id", sub.id), text("kind", kind), Texts.reason(e.getMessage())));
 				if (log != null) {
 					log.warning("[pack] " + msg);
 				}

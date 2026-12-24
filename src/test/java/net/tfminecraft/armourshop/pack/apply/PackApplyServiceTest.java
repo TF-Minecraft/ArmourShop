@@ -1,5 +1,6 @@
 package net.tfminecraft.armourshop.pack.apply;
 
+import net.tfminecraft.armourshop.Said;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -76,7 +77,7 @@ class PackApplyServiceTest {
     }
     private void assertFailure(Submission sub, String message) {
         var result = apply(sub); assertEquals(1, result.failed); assertEquals(0, result.written);
-        assertTrue(result.writtenSubmissions.isEmpty()); assertTrue(result.messages.getFirst().contains(message), result.messages.toString());
+        assertTrue(result.writtenSubmissions.isEmpty()); assertTrue(Said.text(result.messages.getFirst()).contains(message), result.messages.toString());
     }
 
     @Test void missingConfigurationRemoteFailureAndEmptyQueueReturnSummaries() {
@@ -88,12 +89,12 @@ class PackApplyServiceTest {
         client.verify(() -> ProvinceSystemClient.listApproved(), never());
         Cache.iaContentsPath = temp.toString();
         client.when(ProvinceSystemClient::listApproved).thenReturn(ListResult.fail("offline"));
-        assertEquals("list approved failed: offline", PackApplyService.pullAndWrite(log).messages.getFirst());
+        assertEquals("list approved failed: offline", Said.text(PackApplyService.pullAndWrite(log).messages.getFirst()));
         assertEquals(1, PackApplyService.pullAndWrite(null).failed);
         client.when(ProvinceSystemClient::listApproved).thenReturn(ListResult.success(List.of()));
         assertEquals(0, PackApplyService.pullAndWrite(log).written);
         assertEquals(0, PackApplyService.pullAndWrite(null).failed);
-        var summary = new PackApplyService.ApplySummary(1, 2, 3, List.of("message"), null);
+        var summary = new PackApplyService.ApplySummary(1, 2, 3, List.of(), null);
         assertEquals(2, summary.skipped); assertTrue(summary.writtenSubmissions.isEmpty());
         var source = new ArrayList<>(List.of(new Submission().build()));
         summary = new PackApplyService.ApplySummary(1, 0, 0, List.of(), source); source.clear();

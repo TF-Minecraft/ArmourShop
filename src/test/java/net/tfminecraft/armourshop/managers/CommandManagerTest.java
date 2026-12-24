@@ -181,7 +181,7 @@ class CommandManagerTest {
             run(console, "pack", "pull"); Said.once(console, "Pack pull failed: offline");
         }
         try (var apply = mockStatic(PackApplyService.class)) {
-            List<String> messages = new ArrayList<>(); for (int i = 0; i < 10; i++) messages.add("detail " + i);
+            List<Texts.Reply> messages = new ArrayList<>(); for (int i = 0; i < 10; i++) messages.add(new Texts.Reply("pack.permission-failed", Arg.text("slug", "detail " + i)));
             apply.when(() -> PackApplyService.pullAndWrite(log)).thenReturn(new PackApplyService.ApplySummary(0, 0, 0, messages, List.of()), new PackApplyService.ApplySummary(0, 0, 0, List.of(), List.of()));
             run(console, "pack", "pull"); drain(); Said.once(console, "2 more (see console)");
             Said.once(console, "detail 7"); Said.times(0, console, "detail 8");
